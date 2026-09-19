@@ -250,7 +250,8 @@ class MetaDownloader(
         val backdrop = d.str("backdrop_path")?.let { Img(it, "w1280", File(dir, "tv${id}_backdrop.jpg")) }
         listOfNotNull(poster, backdrop).forEach { imgs += it }
         // Cada temporada tiene su propia carátula: la ficha la usa al cambiar de temporada.
-        val seasonImgs = seasonArt.mapValues { (s, path) -> Img(path, "w500", File(dir, "tv${id}_s${s}_poster.jpg")) }
+        // A 780 px: de fondo de cabecera se estira a todo el ancho y a 500 se notaría blanda.
+        val seasonImgs = seasonArt.mapValues { (s, path) -> Img(path, "w780", File(dir, "tv${id}_s${s}_poster780.jpg")) }
         seasonImgs.values.forEach { imgs += it }
         val epRows = ArrayList<MetaEntity>()
         var matched = 0

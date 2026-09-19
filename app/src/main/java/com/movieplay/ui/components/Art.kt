@@ -6,8 +6,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -176,8 +174,8 @@ private fun paletteBlobs(seed: String): Modifier {
 }
 
 /**
- * Una carátula vertical usada como fondo de cabecera: nítida y centrada, tan alta como el
- * hueco, con los lados y la parte de abajo fundidos hacia el fondo de la app. Para el arte
+ * Una carátula vertical usada como fondo de cabecera: nítida y recortada para llenar el hueco
+ * entero (se ve su parte de arriba), con el pie fundido hacia el fondo de la app. Para el arte
  * de temporada, que en TMDB solo existe en vertical.
  */
 @Composable
@@ -188,25 +186,15 @@ fun PosterHero(image: String?, seed: String, modifier: Modifier = Modifier, heig
         if (image != null) {
             AsyncImage(
                 model = artModel(image), contentDescription = null, contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
-                modifier = Modifier.align(Alignment.TopCenter).fillMaxHeight().aspectRatio(2f / 3f),
-            )
-            // Los laterales de la carátula se deshacen en el fondo, que no llega a los bordes.
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(
-                        0f to bg, 0.16f to bg.copy(alpha = 0.55f), 0.30f to Color.Transparent,
-                        0.70f to Color.Transparent, 0.84f to bg.copy(alpha = 0.55f), 1f to bg,
-                    ),
-                ),
+                alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize(),
             )
         }
-        // Y por abajo, como el resto de cabeceras, para que el texto se lea.
+        // Nítida arriba y fundida con el fondo abajo, donde va el texto: como el resto de cabeceras.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to bg.copy(alpha = 0.30f), 0.38f to Color.Transparent,
-                    0.74f to bg.copy(alpha = 0.88f), 1f to bg,
+                    0f to bg.copy(alpha = 0.35f), 0.18f to bg.copy(alpha = 0.05f), 0.45f to bg.copy(alpha = 0.25f),
+                    0.72f to bg.copy(alpha = 0.85f), 1f to bg,
                 ),
             ),
         )
