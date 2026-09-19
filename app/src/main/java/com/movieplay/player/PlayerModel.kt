@@ -3,6 +3,7 @@ package com.movieplay.player
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
@@ -22,13 +23,17 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.decoder.ffmpeg.FfmpegLibrary
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.ForwardingRenderer
 import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.mediacodec.MediaCodecUtil
 import androidx.media3.exoplayer.text.TextOutput
@@ -80,6 +85,8 @@ data class TrackOption(
     val shortLabel: String,
     internal val group: Tracks.Group?,
     internal val index: Int,
+    /** Id de la pista en el contenedor, para recordar exactamente cuál se eligió. */
+    internal val id: String? = null,
 )
 
 /** Un fallo explicado: qué ha pasado, por qué, qué se puede hacer y qué sí funciona. */
@@ -159,6 +166,8 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
         private set
 
     private val delayUs = AtomicLong(0)
+    /** El decodificador de audio del sistema falló con este archivo: el audio va por FFmpeg. */
+    private var ffmpegAudio = false
     private var extraSubs = mutableListOf<MediaItem.SubtitleConfiguration>()
     private var appliedAutoPolicy = false
     private var savedChoiceApplied = false
@@ -185,6 +194,15 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
                 val start = out.size
                 super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, out)
                 for (i in start until out.size) out[i] = DelayedTextRenderer(out[i], delayUs)
+            }
+
+            override fun buildAudioRenderers(
+                context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
+                audioSink: AudioSink, eventHandler: Handler, eventListener: AudioRendererEventListener, out: ArrayList<Renderer>,
+            ) {
+                // FFmpeg delante solo para el audio; el vídeo sigue por hardware.
+                val mode = if (ffmpegAudio) EXTENSION_RENDERER_MODE_PREFER else extensionRendererMode
+                super.buildAudioRenderers(context, mode, mediaCodecSelector, enableDecoderFallback, audioSink, eventHandler, eventListener, out)
             }
         }
         rf.setExtensionRendererMode(
@@ -258,6 +276,11 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
 
         override fun onPlayerError(e: PlaybackException) {
             saveNow()
+            if (canRetryAudioWithFfmpeg(e)) {
+                // Fuera del callback: aquí dentro no se puede soltar el reproductor que avisa.
+                viewModelScope.launch(Dispatchers.Main) { retryAudioWithFfmpeg() }
+                return
+            }
             error = explain(e)
         }
     }
@@ -304,8 +327,11 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
                 )
             }
             val progress = repo.progress(fileId)
-            savedAudio = progress?.audioLang
-            savedSubtitle = progress?.subtitleChoice
+            // Un episodio sin elección propia hereda la del último de la serie en que se eligió.
+            val choice = progress?.takeIf { it.audioLang != null || it.subtitleChoice != null }
+                ?: show?.let { s -> repo.lastTrackChoice(s.episodes.map { it.id } - fileId) }
+            savedAudio = choice?.audioLang
+            savedSubtitle = choice?.subtitleChoice
             setDelay(progress?.subtitleDelayMs ?: 0, persist = false)
             val start = if (!fromStart && settings.resume && progress != null && !progress.watched &&
                 (f.durationMs == 0L || progress.positionMs < f.durationMs - 15_000)
@@ -320,6 +346,8 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     fun loadExternal(uri: Uri, name: String?) {
         now = NowPlaying(null, uri, null, overline = "", title = name?.let { NameParser.baseName(it) } ?: "Vídeo", subtitle = null)
         extraSubs = mutableListOf()
+        savedAudio = null
+        savedSubtitle = null
         setDelay(0, persist = false)
         play(0)
     }
@@ -411,6 +439,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
                             source = codec, selected = g.isTrackSelected(i), supported = g.isTrackSupported(i),
                             lang = Languages.normalize(f.language), forced = false,
                             shortLabel = listOfNotNull(Languages.short(f.language), ch).joinToString(" "), group = g, index = i,
+                            id = TrackChoice.normalizeId(f.id),
                         )
                     }
                     C.TRACK_TYPE_TEXT -> {
@@ -424,6 +453,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
                             selected = g.isTrackSelected(i), supported = g.isTrackSupported(i),
                             lang = lang, forced = forced,
                             shortLabel = "SUB " + (Languages.short(f.language).ifBlank { "?" }), group = g, index = i,
+                            id = TrackChoice.normalizeId(f.id),
                         )
                     }
                 }
@@ -443,8 +473,9 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * La primera vez que se ven las pistas: si hay elección guardada para el archivo, se
-     * respeta; si no, si el audio ya va en el idioma preferido solo se dejan forzados.
+     * La primera vez que se ven las pistas: si hay elección guardada para el archivo (audio y
+     * subtítulos, la pista exacta), se respeta; si no, si el audio ya va en el idioma preferido
+     * solo se dejan forzados.
      */
     private fun applyTrackPolicy(tracks: Tracks) {
         val p = player ?: return
@@ -454,16 +485,26 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
         }
         if (!savedChoiceApplied) {
             savedChoiceApplied = true
-            val a = savedAudio
-            if (a != null) audioTracks.firstOrNull { it.lang == a && it.supported }?.let { if (!it.selected) { selectAudio(it, persist = false); return } }
+            // Audio y subtítulos van en un solo cambio: con dos, el segundo se perdía.
+            val b = p.trackSelectionParameters.buildUpon()
+            var changed = false
+            TrackChoice.decode(savedAudio)
+                ?.pick(audioTracks.filter { it.supported }, { it.lang }, { it.forced }, { it.id })
+                ?.takeIf { !it.selected }
+                ?.let { b.overrideAudio(it); changed = true }
             val s = savedSubtitle
             if (s != null) {
                 appliedAutoPolicy = true
-                if (s == "off") { if (textTracks.any { it.selected }) selectText(null, persist = false); return }
-                val (lang, forced) = s.split('|').let { it[0] to (it.getOrNull(1) == "f") }
-                textTracks.firstOrNull { it.lang == lang && it.forced == forced }?.let { if (!it.selected) selectText(it, persist = false) }
-                return
+                if (s == TrackChoice.OFF) {
+                    if (textTracks.any { it.selected }) { b.overrideText(null); changed = true }
+                } else {
+                    TrackChoice.decode(s)
+                        ?.pick(textTracks, { it.lang }, { it.forced }, { it.id })
+                        ?.takeIf { !it.selected }
+                        ?.let { b.overrideText(it); changed = true }
+                }
             }
+            if (changed) { p.trackSelectionParameters = b.build(); return }
         }
         if (!appliedAutoPolicy) {
             appliedAutoPolicy = true
@@ -475,32 +516,33 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun TrackSelectionParameters.Builder.overrideAudio(t: TrackOption) = apply {
+        val g = t.group ?: return@apply
+        setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false).setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, t.index))
+    }
+
+    private fun TrackSelectionParameters.Builder.overrideText(t: TrackOption?) = apply {
+        if (t?.group == null) clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        else setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index))
+    }
+
     fun selectAudio(t: TrackOption, persist: Boolean = true) {
         val p = player ?: return
-        val g = t.group ?: return
-        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, t.index))
-            .build()
-        if (persist) persistChoice(audio = t.lang)
+        if (t.group == null) return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().overrideAudio(t).build()
+        if (persist) persistChoice(audio = TrackChoice(t.lang, id = t.id).encode())
     }
 
     fun selectText(t: TrackOption?, persist: Boolean = true) {
         val p = player ?: return
-        val b = p.trackSelectionParameters.buildUpon()
-        if (t?.group == null) {
-            b.clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-        } else {
-            b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index))
-        }
-        p.trackSelectionParameters = b.build()
-        if (persist) persistChoice(subtitle = if (t == null) "off" else "${t.lang ?: "und"}|${if (t.forced) "f" else ""}")
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().overrideText(t).build()
+        if (persist) persistChoice(subtitle = if (t == null) TrackChoice.OFF else TrackChoice(t.lang, t.forced, t.id).encode())
     }
 
     private fun persistChoice(audio: String? = null, subtitle: String? = null) {
-        val id = now?.fileId ?: return
         if (audio != null) savedAudio = audio
         if (subtitle != null) savedSubtitle = subtitle
+        val id = now?.fileId ?: return
         viewModelScope.launch {
             saveNow(force = true)
             repo.saveTrackChoice(id, savedAudio, savedSubtitle, subtitleDelayMs)
@@ -559,6 +601,34 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
         software = true
         error = null
         play(pos)
+    }
+
+    /**
+     * Fallo del decodificador de audio del sistema con un formato que FFmpeg sabe leer: p. ej.
+     * el Dolby del Pixel con E-AC3 Atmos. FFmpeg da el 5.1 de base (sin Atmos), pero se oye.
+     */
+    private fun canRetryAudioWithFfmpeg(e: PlaybackException): Boolean {
+        if (ffmpegAudio || software) return false
+        val ex = e as? ExoPlaybackException ?: return false
+        val mime = ex.rendererFormat?.sampleMimeType ?: return false
+        return ex.type == ExoPlaybackException.TYPE_RENDERER && MimeTypes.isAudio(mime) &&
+            e.errorCode in DecoderErrors && FfmpegLibrary.isAvailable() && FfmpegLibrary.supportsFormat(mime)
+    }
+
+    /** Rehace el reproductor con el audio por FFmpeg, en el mismo punto y con las mismas pistas. */
+    private fun retryAudioWithFfmpeg() {
+        val old = player ?: return
+        val n = now ?: return
+        val pos = old.currentPosition
+        val params = old.trackSelectionParameters
+        val playing = old.playWhenReady
+        releasePlayer()
+        ffmpegAudio = true
+        val p = ensurePlayer()
+        p.trackSelectionParameters = params
+        p.setMediaItem(mediaItem(n), pos)
+        p.prepare()
+        p.playWhenReady = playing
     }
 
     fun retry() {
@@ -647,13 +717,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
             e.cause?.message?.let { append("\n").append(it.take(300)) }
         }
         return when (e.errorCode) {
-            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
-            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
-            PlaybackException.ERROR_CODE_DECODING_FAILED,
-            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
-            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
-            PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED,
-            -> {
+            in DecoderErrors -> {
                 val codec = if (isAudio) MediaProbe.audioCodecName(fmt?.sampleMimeType) else
                     MediaProbe.videoCodecName(fmt?.sampleMimeType ?: f?.videoMime, fmt?.codecs) ?: f?.videoCodec ?: "un formato raro"
                 val bits = f?.bitDepth?.takeIf { it > 8 && !isAudio }
@@ -715,6 +779,17 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         saveNow()
         releasePlayer()
+    }
+
+    private companion object {
+        val DecoderErrors = setOf(
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+            PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED,
+        )
     }
 
     val videoCodecLabel: String?

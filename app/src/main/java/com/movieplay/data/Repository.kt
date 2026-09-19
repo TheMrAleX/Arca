@@ -146,7 +146,10 @@ class Repository(
 
     suspend fun progress(fileId: Long): ProgressEntity? = db.progress().get(profileId.value, fileId)
 
-    suspend fun saveProgress(fileId: Long, positionMs: Long, durationMs: Long) {
+    // Leer y escribir la fila en una transacción: el progreso y la elección de pistas se guardan
+    // a la vez desde el reproductor, y sin ella uno pisaba al otro con su copia vieja.
+
+    suspend fun saveProgress(fileId: Long, positionMs: Long, durationMs: Long) = db.withTransaction {
         val pid = profileId.value
         val old = db.progress().get(pid, fileId)
         val watched = durationMs > 0 && positionMs >= durationMs * WATCHED_FRACTION
@@ -160,10 +163,22 @@ class Repository(
         )
     }
 
-    suspend fun saveTrackChoice(fileId: Long, audioLang: String?, subtitleChoice: String?, subtitleDelayMs: Long) {
+    /** Pistas elegidas para el archivo; crea la fila si aún no hay progreso guardado. */
+    suspend fun saveTrackChoice(fileId: Long, audioLang: String?, subtitleChoice: String?, subtitleDelayMs: Long) = db.withTransaction {
         val pid = profileId.value
-        val old = db.progress().get(pid, fileId) ?: return
-        db.progress().upsert(old.copy(audioLang = audioLang, subtitleChoice = subtitleChoice, subtitleDelayMs = subtitleDelayMs))
+        val now = System.currentTimeMillis()
+        val old = db.progress().get(pid, fileId) ?: ProgressEntity(pid, fileId, 0, 0, false, now)
+        db.progress().upsert(
+            old.copy(audioLang = audioLang, subtitleChoice = subtitleChoice, subtitleDelayMs = subtitleDelayMs, updatedAt = now),
+        )
+    }
+
+    /** La última elección de pistas guardada entre estos archivos (los demás episodios de una serie). */
+    suspend fun lastTrackChoice(fileIds: Collection<Long>): ProgressEntity? {
+        val ids = fileIds.toSet()
+        return db.progress().forProfile(profileId.value)
+            .filter { it.fileId in ids && (it.audioLang != null || it.subtitleChoice != null) }
+            .maxByOrNull { it.updatedAt }
     }
 
     suspend fun setWatched(fileIds: List<Long>, watched: Boolean) {
