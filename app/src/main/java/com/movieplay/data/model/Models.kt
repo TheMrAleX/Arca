@@ -296,16 +296,27 @@ sealed interface ContinueItem {
     val lastPlayed: Long
     val progress: Progress?
 
+    /** Con qué se esconde de «Continuar»: la película, o la serie entera. */
+    val continueKey: String
+
     data class MovieItem(val movie: Movie) : ContinueItem {
         override val fileId get() = movie.id
         override val lastPlayed get() = movie.lastPlayed
         override val progress get() = movie.progress
+        override val continueKey get() = movieKey(movie.id)
     }
 
     data class EpisodeItem(val show: Show, val episode: Episode) : ContinueItem {
         override val fileId get() = episode.id
         override val lastPlayed get() = maxOf(episode.lastPlayed, show.lastPlayed)
         override val progress get() = episode.progress
+        // La serie entera: esconder solo el episodio no sirve de nada, vuelve con el siguiente.
+        override val continueKey get() = showKey(show.titleKey)
+    }
+
+    companion object {
+        fun movieKey(fileId: Long) = "m:$fileId"
+        fun showKey(titleKey: String) = "s:$titleKey"
     }
 }
 
@@ -313,16 +324,23 @@ data class Library(
     val movies: List<Movie> = emptyList(),
     val shows: List<Show> = emptyList(),
     val loaded: Boolean = false,
+    /** Lo quitado a mano de «Continuar»: clave → cuándo se quitó. */
+    val hiddenContinue: Map<String, Long> = emptyMap(),
 ) {
     val movieById: Map<Long, Movie> by lazy { movies.associateBy { it.id } }
     val showById: Map<Long, Show> by lazy { shows.associateBy { it.id } }
     val isEmpty: Boolean get() = movies.isEmpty() && shows.isEmpty()
 
+    /** Sigue escondido mientras no hayas vuelto a darle al play. */
+    private fun shown(item: ContinueItem) = (hiddenContinue[item.continueKey] ?: 0L) < item.lastPlayed
+
     val continueMovies: List<ContinueItem.MovieItem> by lazy {
-        movies.filter { it.progress?.inProgress == true }.sortedByDescending { it.lastPlayed }.map { ContinueItem.MovieItem(it) }
+        movies.filter { it.progress?.inProgress == true }.map { ContinueItem.MovieItem(it) }
+            .filter { shown(it) }.sortedByDescending { it.lastPlayed }
     }
     val continueShows: List<ContinueItem.EpisodeItem> by lazy {
-        shows.mapNotNull { s -> s.nextUp?.let { ContinueItem.EpisodeItem(s, it) } }.sortedByDescending { it.lastPlayed }
+        shows.mapNotNull { s -> s.nextUp?.let { ContinueItem.EpisodeItem(s, it) } }
+            .filter { shown(it) }.sortedByDescending { it.lastPlayed }
     }
     val continueAll: List<ContinueItem> by lazy {
         (continueMovies + continueShows).sortedByDescending { it.lastPlayed }

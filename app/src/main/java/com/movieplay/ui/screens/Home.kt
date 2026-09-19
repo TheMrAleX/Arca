@@ -193,7 +193,7 @@ fun HomeScreen(nav: Nav) {
                     })
                     SettingsRow("Quitar de «Continuar»", icon = AppIcons.Close, onClick = {
                         menuFor = null
-                        scope.launch { c.repo.removeFromContinue(item.fileId) }
+                        scope.launch { c.repo.removeFromContinue(item) }
                     })
                 }
             }

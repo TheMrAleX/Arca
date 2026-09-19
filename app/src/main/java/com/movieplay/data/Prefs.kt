@@ -36,8 +36,10 @@ data class Settings(
     val spoilerFree: Boolean = false,
     /** Series que lo llevan puesto o quitado a mano (por `titleKey`); el resto sigue a [spoilerFree]. */
     val spoilerShows: Map<String, Boolean> = emptyMap(),
-    /** En la ficha de una serie, la carátula cambia a la de la temporada que miras. */
+    /** En la ficha de una serie, el fondo cambia a la carátula de la temporada que miras. */
     val seasonArt: Boolean = true,
+    /** Lo quitado a mano de «Continuar»: clave → cuándo se quitó. Vuelve si le das al play. */
+    val continueHidden: Map<String, Long> = emptyMap(),
     /** Qué hacer, en general, con las series numeradas de corrido. */
     val absoluteMode: AbsoluteMode = AbsoluteMode.ASK,
     /** Lo contestado para cada serie (`titleKey` → renumerar); manda sobre [absoluteMode]. */
@@ -94,6 +96,8 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
         // "1:titleKey" = puesto a mano en esa serie; "0:titleKey" = quitado a mano.
         val spoilerShows = stringSetPreferencesKey("spoiler_shows")
         val seasonArt = booleanPreferencesKey("season_art")
+        // "<momento>|<clave>".
+        val continueHidden = stringSetPreferencesKey("continue_hidden")
         val absoluteMode = stringPreferencesKey("absolute_mode")
         val absoluteShows = stringSetPreferencesKey("absolute_shows")
         val decoder = stringPreferencesKey("decoder")
@@ -115,6 +119,11 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
             spoilerFree = p[K.spoilerFree] ?: false,
             spoilerShows = decodeFlags(p[K.spoilerShows]),
             seasonArt = p[K.seasonArt] ?: true,
+            continueHidden = p[K.continueHidden].orEmpty().mapNotNull { entry ->
+                val at = entry.substringBefore('|').toLongOrNull()
+                val key = entry.substringAfter('|', "")
+                if (at == null || key.isBlank()) null else key to at
+            }.toMap(),
             absoluteMode = p[K.absoluteMode]?.let { runCatching { AbsoluteMode.valueOf(it) }.getOrNull() } ?: AbsoluteMode.ASK,
             absoluteShows = decodeFlags(p[K.absoluteShows]),
             decoder = p[K.decoder]?.let { runCatching { DecoderMode.valueOf(it) }.getOrNull() } ?: DecoderMode.HARDWARE,
@@ -143,6 +152,12 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
     }
 
     suspend fun setSeasonArt(v: Boolean) = context.dataStore.edit { it[K.seasonArt] = v }
+
+    /** [at] a null lo devuelve a «Continuar». */
+    suspend fun setContinueHidden(key: String, at: Long?) = context.dataStore.edit { p ->
+        val rest = p[K.continueHidden].orEmpty().filterNot { it.substringAfter('|', "") == key }.toSet()
+        p[K.continueHidden] = if (at == null) rest else rest + "$at|$key"
+    }
 
     /** El ajuste general manda: al cambiarlo se olvidan las respuestas dadas serie a serie. */
     suspend fun setAbsoluteMode(v: AbsoluteMode) = context.dataStore.edit {

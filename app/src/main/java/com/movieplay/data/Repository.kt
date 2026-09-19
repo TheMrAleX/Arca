@@ -13,6 +13,7 @@ import com.movieplay.data.db.FolderRuleEntity
 import com.movieplay.data.db.ProfileEntity
 import com.movieplay.data.db.ProgressEntity
 import com.movieplay.data.db.SearchHistoryEntity
+import com.movieplay.data.model.ContinueItem
 import com.movieplay.data.model.Episode
 import com.movieplay.data.model.Library
 import com.movieplay.data.model.Movie
@@ -87,8 +88,11 @@ class Repository(
     val library: StateFlow<Library> = currentProfile.flatMapLatest { profile ->
         val pid = profile?.id ?: 0
         val visible = profile?.visibleFolders?.split(',')?.mapNotNull { it.toLongOrNull() }?.toSet()
-        val spoiler = prefs.settings.map { it.spoiler }.distinctUntilChanged()
-        combine(db.library().movies(pid), db.library().episodes(pid), db.library().shows(), db.meta().all(), spoiler) { m, e, s, meta, spoilerRules ->
+        val prefsForLibrary = prefs.settings.map { it.spoiler to it.continueHidden }.distinctUntilChanged()
+        combine(db.library().movies(pid), db.library().episodes(pid), db.library().shows(), db.meta().all(), prefsForLibrary) { m, e, s, meta, p ->
+            val (spoilerRules, hidden) = p
+            // Lo escondido de «Continuar» es de cada perfil.
+            val hiddenContinue = hidden.filterKeys { it.startsWith("$pid|") }.mapKeys { it.key.removePrefix("$pid|") }
             val metaByKey = meta.associateBy { it.key }
             val movies = m.map { Movie.from(it) }.filter { visible == null || it.folderId in visible }.map { it.withMeta(metaByKey[it.metaKey]) }
             val eps = e.map { Episode.from(it) }.filter { visible == null || it.folderId in visible }.groupBy { it.showId }
@@ -96,7 +100,7 @@ class Repository(
                 eps[show.id]?.let { Show.from(show, it).withMeta(metaByKey) }
                     ?.let { if (spoilerRules.on(it.titleKey)) it.hideSpoilers() else it }
             }
-            Library(movies = movies, shows = shows, loaded = true)
+            Library(movies = movies, shows = shows, loaded = true, hiddenContinue = hiddenContinue)
         }
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, Library())
 
@@ -199,10 +203,22 @@ class Repository(
         db.progress().upsertAll(rows)
     }
 
+    /**
+     * Quita algo de «Continuar» sin tocar el archivo: se esconde hasta que vuelvas a darle al
+     * play y, si estaba a medias, se olvida por dónde ibas. De una serie se esconde la serie
+     * entera: borrar solo el episodio no sirve, porque vuelve sola con el siguiente.
+     */
+    suspend fun removeFromContinue(item: ContinueItem) {
+        val pid = profileId.value
+        if (item is ContinueItem.MovieItem || item.progress?.inProgress == true) db.progress().delete(pid, item.fileId)
+        prefs.setContinueHidden("$pid|${item.continueKey}", System.currentTimeMillis())
+    }
+
+    /** Lo mismo desde la ficha de una película. */
     suspend fun removeFromContinue(fileId: Long) {
         val pid = profileId.value
-        val old = db.progress().get(pid, fileId) ?: return
-        if (old.watched) db.progress().delete(pid, fileId) else db.progress().delete(pid, fileId)
+        db.progress().delete(pid, fileId)
+        prefs.setContinueHidden("$pid|${ContinueItem.movieKey(fileId)}", System.currentTimeMillis())
     }
 
     // ------------------------------------------------------------------ correcciones

@@ -72,6 +72,7 @@ import com.movieplay.ui.components.MetaFlow
 import com.movieplay.ui.components.FileInfoSheet
 import com.movieplay.ui.components.GlassPill
 import com.movieplay.ui.components.PosterCard
+import com.movieplay.ui.components.PosterHero
 import com.movieplay.ui.components.PrimaryPill
 import com.movieplay.ui.components.ProgressLine
 import com.movieplay.ui.components.RoundIcon
@@ -352,17 +353,18 @@ fun ShowScreen(nav: Nav, id: Long) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Box {
-                // El fondo y la carátula siguen a la temporada que miras. TMDB no da fondo por
-                // temporada, así que se usa su carátula por el camino desenfocado de siempre.
+                // El fondo sigue a la temporada que miras. TMDB solo tiene carátula vertical por
+                // temporada, así que va nítida y centrada, fundida por los lados con el fondo.
                 val seasonPoster = show.seasonPosters[season]?.takeIf { settings.seasonArt }
-                Crossfade(seasonPoster ?: show.backdrop, animationSpec = tween(320), label = "hero") { image ->
-                    Backdrop(image, show.title, height = 420.dp, sharp = seasonPoster == null && show.fanartUri != null)
+                Crossfade(seasonPoster, animationSpec = tween(320), label = "hero") { poster ->
+                    if (poster != null) PosterHero(poster, show.title, height = 420.dp)
+                    else Backdrop(show.backdrop, show.title, height = 420.dp, sharp = show.fanartUri != null)
                 }
                 Column(
                     Modifier.padding(top = statusTop() + 44.dp + if (landscape) 24.dp else 104.dp).padding(horizontal = 16.dp)
                         .then(if (landscape) Modifier.widthIn(max = 640.dp) else Modifier),
                 ) {
-                    DetailHeader(show.title, seasonPoster ?: show.posterUri, show.art, 104.dp) {
+                    DetailHeader(show.title, show.posterUri, show.art, 104.dp) {
                         Text(show.longMeta(), style = label(12f, 600), color = theme.textSecondary, modifier = Modifier.padding(top = 9.dp))
                         val progressLine = when {
                             show.finished -> "Vista entera"

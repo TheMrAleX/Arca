@@ -115,8 +115,8 @@ fun SettingsScreen(nav: Nav) {
                     trailing = { AppSwitch(s.ignoreSamples, { v -> scope.launch { c.prefs.setIgnoreSamples(v); c.scanner.start() } }) },
                 )
                 SettingsRow(
-                    "Arte de la temporada",
-                    subtitle = "En la ficha de una serie, el fondo y la carátula cambian a los de la temporada que miras",
+                    "Fondo de la temporada",
+                    subtitle = "En la ficha de una serie, el fondo cambia a la carátula de la temporada que miras",
                     trailing = { AppSwitch(s.seasonArt, { v -> scope.launch { c.prefs.setSeasonArt(v) } }) },
                 )
                 SettingsRow(
