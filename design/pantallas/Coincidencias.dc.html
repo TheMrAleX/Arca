@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Revisar coincidencias</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #0A0B0E; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+input, select { font-family: inherit; }
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0E; color: #F4F5F7;">
+
+  <div style="position: relative; padding: 44px 16px 0 16px; box-sizing: border-box; width: 390px;">
+
+    <div style="display: flex; align-items: center; gap: 8px; height: 48px;">
+      <a href="Ajustes.dc.html" aria-label="Volver a ajustes" style="width: 40px; height: 40px; margin-left: -8px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"></path></svg>
+      </a>
+      <h1 style="margin: 0; flex-grow: 1; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 21px; font-weight: 800; letter-spacing: -0.025em; color: #FFFFFF;">Revisar coincidencias</h1>
+    </div>
+
+    <div style="margin-top: 2px; font-size: 12px; font-weight: 500; color: #A8AEB8;">4 archivos cuyo nombre no supe leer del todo.</div>
+
+    <div style="margin-top: 14px; width: 358px; box-sizing: border-box; padding: 14px; border-radius: 16px; background: rgba(255,255,255,0.055); border: 1px solid rgba(255,158,122,0.35);">
+
+      <div style="font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11.5px; font-weight: 600; color: #E4E7EC; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">La.Serie.X.S101.1080p.x264-GRP.mkv</div>
+
+      <div style="margin-top: 7px; display: flex; align-items: center; gap: 7px;">
+        <span style="width: 7px; height: 7px; border-radius: 999px; background: {{resume}}; display: block;"></span>
+        <span style="font-size: 11.5px; font-weight: 600; color: {{resume}};">62 % de confianza — «S101» puede ser T1·E01 o T10·E1</span>
+      </div>
+
+      <div style="margin-top: 12px; height: 1px; background: rgba(255,255,255,0.09);"></div>
+
+      <label for="serie" style="display: block; margin-top: 14px; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #8A919B;">SERIE</label>
+      <span style="position: relative; display: block; margin-top: 6px;">
+        <select id="serie" style="width: 330px; height: 44px; box-sizing: border-box; padding: 0 38px 0 13px; border-radius: 11px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #F4F5F7; font-size: 13.5px; font-weight: 700; -webkit-appearance: none; appearance: none; outline: none;">
+          <option>Astillas de Cristal</option>
+          <option>Puerto Norte</option>
+          <option>La Marea Baja</option>
+        </select>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; right: 14px; top: 15px;" aria-hidden="true"><path d="M6 9.5l6 6 6-6"></path></svg>
+      </span>
+
+      <div style="margin-top: 12px; display: flex; gap: 12px;">
+        <span style="display: block; flex-grow: 1;">
+          <label for="temp" style="display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #8A919B;">TEMPORADA</label>
+          <input id="temp" type="text" value="1" style="margin-top: 6px; width: 159px; height: 44px; box-sizing: border-box; padding: 0 13px; border-radius: 11px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #F4F5F7; font-size: 13.5px; font-weight: 700; outline: none;">
+        </span>
+        <span style="display: block; flex-grow: 1;">
+          <label for="epi" style="display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: #8A919B;">EPISODIO</label>
+          <input id="epi" type="text" value="01" style="margin-top: 6px; width: 159px; height: 44px; box-sizing: border-box; padding: 0 13px; border-radius: 11px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #F4F5F7; font-size: 13.5px; font-weight: 700; outline: none;">
+        </span>
+      </div>
+
+      <label style="margin-top: 13px; display: flex; align-items: center; gap: 10px; cursor: pointer;">
+        <input type="checkbox" checked style="width: 17px; height: 17px; flex-shrink: 0; accent-color: #8B9CFF; margin: 0;">
+        <span style="font-size: 11.5px; font-weight: 600; color: #C2C8D0;">Leer «S1EE» así en toda la carpeta (23 archivos)</span>
+      </label>
+
+      <div style="margin-top: 14px; display: flex; gap: 10px;">
+        <button type="button" style="flex-grow: 1; height: 44px; border-radius: 999px; background: {{accent}}; font-size: 13.5px; font-weight: 800; color: #0A0B0E;">Guardar</button>
+        <button type="button" style="height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); font-size: 13px; font-weight: 700; color: #C2C8D0;">Omitir</button>
+      </div>
+
+    </div>
+
+    <div style="margin-top: 12px; width: 358px; box-sizing: border-box; padding: 14px; border-radius: 16px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);">
+      <div style="font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11.5px; font-weight: 600; color: #D6DAE0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Puerto Norte - 2x07 - final.mkv</div>
+      <div style="margin-top: 7px; font-size: 12px; font-weight: 600; color: #C2C8D0;">Puerto Norte · T2 · E07 <span style="font-weight: 600; color: #7E8691;">— 88 %</span></div>
+      <div style="margin-top: 11px; display: flex; gap: 10px;">
+        <button type="button" style="flex-grow: 1; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.13); display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: #F4F5F7;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          Es correcto
+        </button>
+        <button type="button" style="height: 40px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); font-size: 12.5px; font-weight: 700; color: #A8AEB8;">Corregir</button>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px; width: 358px; box-sizing: border-box; padding: 14px; border-radius: 16px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);">
+      <div style="font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11.5px; font-weight: 600; color: #D6DAE0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">el.faro.sin.identificar.2021.mkv</div>
+      <div style="margin-top: 7px; font-size: 12px; font-weight: 600; color: #8A919B;">Sin coincidencia · parece una película de 2021</div>
+      <div style="margin-top: 11px; display: flex; gap: 10px;">
+        <button type="button" style="flex-grow: 1; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.13); display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: #F4F5F7;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.8-3.8"></path></svg>
+          Buscar título
+        </button>
+        <button type="button" style="height: 40px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); font-size: 12.5px; font-weight: 700; color: #A8AEB8;">Ocultar</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0; width: 390px; height: 86px; box-sizing: border-box; padding: 12px 16px 0 16px; background: rgba(12,14,18,0.86); backdrop-filter: blur(22px); border-top: 1px solid rgba(255,255,255,0.08);">
+    <a href="Biblioteca.dc.html" style="width: 358px; height: 50px; box-sizing: border-box; border-radius: 999px; background: {{accent}}; color: #0A0B0E; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; letter-spacing: -0.01em;">Aceptar las 3 seguras</a>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>

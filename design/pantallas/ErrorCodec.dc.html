@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Error de códec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #000000; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; overflow: hidden; background: #07090B; color: #F4F5F7;">
+
+  <div style="position: absolute; top: 0; left: 0; width: 844px; height: 390px; background: radial-gradient(44% 58% at 50% 46%, #17202A 0%, rgba(23,32,42,0) 74%), linear-gradient(180deg, #0B1014 0%, #07090B 100%);"></div>
+
+  <div style="position: absolute; top: 18px; left: 24px; width: 796px; height: 44px; display: flex; align-items: center; gap: 14px;">
+    <a href="Pelicula.dc.html" aria-label="Volver a la ficha" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 999px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex-grow: 1; min-width: 0;">
+      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #8A919B;">INTERNO/PELÍCULAS</div>
+      <div style="margin-top: 3px; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; color: #E4E7EC;">Invierno en Marte</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; top: 88px; left: 172px; width: 500px; box-sizing: border-box; padding: 26px 28px; border-radius: 20px; background: rgba(20,23,28,0.82); backdrop-filter: blur(20px); border: 1px solid rgba(255,158,122,0.28); box-shadow: 0 24px 60px rgba(0,0,0,0.55);">
+
+    <div style="display: flex; align-items: center; gap: 13px;">
+      <span style="width: 42px; height: 42px; flex-shrink: 0; border-radius: 13px; background: rgba(255,158,122,0.14); display: flex; align-items: center; justify-content: center; color: {{resume}};">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5v4.5"></path><path d="M12 16.5h.01"></path><path d="M10.3 3.9L2.8 17.2A2 2 0 0 0 4.5 20.2h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+      </span>
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 25px; font-weight: 800; letter-spacing: -0.028em; color: #FFFFFF;">No puedo con este vídeo</h1>
+    </div>
+
+    <p style="margin: 14px 0 0 0; font-size: 13.5px; font-weight: 500; line-height: 1.5; color: #B9BFC8; text-wrap: pretty;">La pista de vídeo va en <strong style="font-weight: 700; color: #E4E7EC;">AV1 a 10 bits</strong> y este teléfono no la descodifica por hardware. Puedo intentarlo por software, pero en 4K probablemente se entrecorte.</p>
+
+    <div style="margin-top: 14px; display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A919B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" aria-hidden="true"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"></path><path d="M13.5 3v5.5H19"></path></svg>
+      <span style="font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11.5px; font-weight: 600; color: #C2C8D0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Invierno.en.Marte.2023.2160p.AV1.10bit.mkv</span>
+    </div>
+
+    <div style="margin-top: 18px; display: flex; align-items: center; gap: 10px;">
+      <button type="button" style="height: 46px; padding: 0 20px; border-radius: 999px; background: {{accent}}; font-size: 14px; font-weight: 800; letter-spacing: -0.01em; color: #0A0B0E;">Probar por software</button>
+      <button type="button" style="height: 46px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.13); font-size: 13.5px; font-weight: 700; color: #F4F5F7;">Detalles técnicos</button>
+      <span style="flex-grow: 1;"></span>
+      <a href="Pelicula.dc.html" style="height: 46px; padding: 0 14px; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: #8A919B;">Volver</a>
+    </div>
+
+    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 8px;">
+      <span style="width: 7px; height: 7px; border-radius: 999px; background: #6FE3C4; display: block; flex-shrink: 0;"></span>
+      <span style="font-size: 11.5px; font-weight: 600; color: #9BA2AC;">El audio y los subtítulos de este archivo sí funcionan.</span>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>

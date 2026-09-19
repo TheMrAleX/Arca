@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Perfiles y copia de seguridad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #0A0B0E; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0E; color: #F4F5F7;">
+
+  <div style="position: relative; padding: 44px 16px 0 16px; box-sizing: border-box; width: 390px;">
+
+    <div style="display: flex; align-items: center; gap: 8px; height: 48px;">
+      <a href="Ajustes.dc.html" aria-label="Volver a ajustes" style="width: 40px; height: 40px; margin-left: -8px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"></path></svg>
+      </a>
+      <h1 style="margin: 0; flex-grow: 1; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 22px; font-weight: 800; letter-spacing: -0.025em; color: #FFFFFF;">Perfiles</h1>
+    </div>
+
+    <div style="margin-top: 10px; width: 358px; box-sizing: border-box; padding: 18px; border-radius: 18px; background: rgba(139,156,255,0.07); border: 1px solid rgba(139,156,255,0.22); display: flex; align-items: center; gap: 15px;">
+      <span style="width: 58px; height: 58px; flex-shrink: 0; border-radius: 999px; background: linear-gradient(150deg, #4C3A70 0%, #1A2233 100%); border: 1.5px solid rgba(139,156,255,0.45); display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 22px; font-weight: 800; color: #F4F5F7;">A</span>
+      <span style="flex-grow: 1;">
+        <span style="display: block; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF;">Alejandro</span>
+        <span style="display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: {{accent}};">Perfil en uso</span>
+        <span style="display: block; margin-top: 3px; font-size: 11.5px; font-weight: 500; color: #9BA2AC;">7 títulos en curso · 214 vistos</span>
+      </span>
+    </div>
+
+    <div style="margin-top: 18px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #8A919B;">CAMBIAR DE PERFIL</div>
+
+    <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+      <button type="button" style="width: 358px; box-sizing: border-box; display: flex; align-items: center; gap: 13px; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); text-align: left;">
+        <span style="width: 38px; height: 38px; flex-shrink: 0; border-radius: 999px; background: linear-gradient(150deg, #1F5C55 0%, #0A1413 100%); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #E4E7EC;">C</span>
+        <span style="flex-grow: 1;">
+          <span style="display: block; font-size: 13.5px; font-weight: 700; color: #F4F5F7;">Casa</span>
+          <span style="display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: #8A919B;">Progreso aparte · sin control parental</span>
+        </span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6E7681" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5l7 7-7 7"></path></svg>
+      </button>
+
+      <button type="button" style="width: 358px; box-sizing: border-box; display: flex; align-items: center; gap: 13px; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); text-align: left;">
+        <span style="width: 38px; height: 38px; flex-shrink: 0; border-radius: 999px; background: linear-gradient(150deg, #3C3420 0%, #12100A 100%); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #E4E7EC;">P</span>
+        <span style="flex-grow: 1;">
+          <span style="display: block; font-size: 13.5px; font-weight: 700; color: #F4F5F7;">Peques</span>
+          <span style="display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: #8A919B;">Solo la carpeta Infantil</span>
+        </span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6E7681" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5l7 7-7 7"></path></svg>
+      </button>
+
+      <button type="button" style="width: 358px; box-sizing: border-box; display: flex; align-items: center; gap: 13px; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.14); text-align: left;">
+        <span style="width: 38px; height: 38px; flex-shrink: 0; border-radius: 999px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; color: #A8AEB8;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"></path></svg>
+        </span>
+        <span style="flex-grow: 1; font-size: 13.5px; font-weight: 700; color: #C2C8D0;">Añadir un perfil</span>
+      </button>
+    </div>
+
+    <div style="margin-top: 20px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #8A919B;">COPIA DE SEGURIDAD DEL PROGRESO</div>
+
+    <div style="margin-top: 10px; width: 358px; border-radius: 14px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.08); overflow: hidden;">
+      <button type="button" style="width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 11px; height: 52px; padding: 0 14px; text-align: left;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A8AEB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" aria-hidden="true"><path d="M12 4v10"></path><path d="M8 10.5l4 4 4-4"></path><path d="M5 19h14"></path></svg>
+        <span style="flex-grow: 1;">
+          <span style="display: block; font-size: 13.5px; font-weight: 600; color: #F4F5F7;">Exportar a un archivo</span>
+          <span style="display: block; margin-top: 2px; font-size: 10.5px; font-weight: 500; color: #8A919B;">progreso-2026-09-18.json · 84 KB</span>
+        </span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6E7681" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5l7 7-7 7"></path></svg>
+      </button>
+      <button type="button" style="width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 11px; height: 52px; padding: 0 14px; border-top: 1px solid rgba(255,255,255,0.06); text-align: left;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A8AEB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" aria-hidden="true"><path d="M12 14V4"></path><path d="M8 7.5l4-4 4 4"></path><path d="M5 19h14"></path></svg>
+        <span style="flex-grow: 1;">
+          <span style="display: block; font-size: 13.5px; font-weight: 600; color: #F4F5F7;">Importar desde un archivo</span>
+          <span style="display: block; margin-top: 2px; font-size: 10.5px; font-weight: 500; color: #8A919B;">Une lo importado con lo que ya hay</span>
+        </span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6E7681" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5l7 7-7 7"></path></svg>
+      </button>
+      <div style="display: flex; align-items: center; gap: 11px; height: 52px; padding: 0 14px; border-top: 1px solid rgba(255,255,255,0.06);">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A8AEB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" aria-hidden="true"><path d="M12 7.5V12l3 1.6"></path><circle cx="12" cy="12" r="8.5"></circle></svg>
+        <span style="flex-grow: 1; font-size: 13.5px; font-weight: 600; color: #F4F5F7;">Copia automática semanal</span>
+        <button type="button" role="switch" aria-checked="true" aria-label="Copia automática semanal" style="width: 46px; height: 28px; flex-shrink: 0; border-radius: 999px; background: {{accent}}; box-sizing: border-box; padding: 3px; display: flex; align-items: center; justify-content: flex-end;">
+          <span style="width: 22px; height: 22px; border-radius: 999px; background: #0A0B0E; display: block;"></span>
+        </button>
+      </div>
+    </div>
+
+    <div style="margin-top: 14px; width: 358px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); display: flex; gap: 10px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A919B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11.5v5"></path><path d="M12 8.2h.01"></path></svg>
+      <span style="font-size: 11.5px; font-weight: 500; line-height: 1.45; color: #9BA2AC;">Todo el progreso vive en este teléfono, sin cuenta ni nube. Exporta antes de cambiar de móvil o de formatear.</span>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>

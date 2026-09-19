@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Biblioteca vacía</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #0A0B0E; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0E; color: #F4F5F7;">
+
+  <div style="position: relative; padding: 44px 16px 0 16px; box-sizing: border-box; width: 390px;">
+
+    <div style="display: flex; align-items: center; justify-content: space-between; height: 48px;">
+      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 25px; font-weight: 800; letter-spacing: -0.025em; color: #FFFFFF;">Biblioteca</h1>
+      <a href="Buscar.dc.html" aria-label="Buscar" style="width: 44px; height: 44px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #4E555E;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.8-3.8"></path></svg>
+      </a>
+    </div>
+
+    <div style="margin-top: 8px; width: 358px; box-sizing: border-box; padding: 4px; border-radius: 12px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.07); display: flex; gap: 4px;">
+      <span style="flex-grow: 1; height: 34px; border-radius: 9px; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; color: #5B626B;">Películas</span>
+      <span style="flex-grow: 1; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; color: #4E555E;">Series</span>
+      <span style="flex-grow: 1; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; color: #4E555E;">Carpetas</span>
+    </div>
+
+  </div>
+
+  <div style="position: absolute; top: 236px; left: 0; width: 390px; box-sizing: border-box; padding: 0 34px; display: flex; flex-direction: column; align-items: center;">
+
+    <div style="position: relative; width: 132px; height: 132px;">
+      <div style="position: absolute; top: 0; left: 0; width: 132px; height: 132px; border-radius: 999px; background: radial-gradient(60% 60% at 50% 42%, rgba(139,156,255,0.16) 0%, rgba(139,156,255,0) 72%); filter: blur(2px);"></div>
+      <div style="position: absolute; left: 18px; top: 26px; width: 42px; height: 62px; border-radius: 7px; border: 1.5px dashed rgba(255,255,255,0.20); transform: rotate(-9deg);"></div>
+      <div style="position: absolute; left: 68px; top: 22px; width: 42px; height: 62px; border-radius: 7px; border: 1.5px dashed rgba(255,255,255,0.20); transform: rotate(7deg);"></div>
+      <div style="position: absolute; left: 43px; top: 46px; width: 46px; height: 68px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; color: #8A919B;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5a2 2 0 0 1 2-2h3.7l1.8 2.2H19a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      </div>
+    </div>
+
+    <h2 style="margin: 26px 0 0 0; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; color: #FFFFFF; text-align: center;">Aquí no hay nada todavía</h2>
+
+    <p style="margin: 12px 0 0 0; font-size: 13.5px; font-weight: 500; line-height: 1.5; color: #9BA2AC; text-align: center; text-wrap: pretty;">No has añadido ninguna carpeta. En cuanto lo hagas, tus películas y tus series aparecerán aquí solas, con su portada y su progreso.</p>
+
+    <a href="Carpetas.dc.html" style="margin-top: 26px; height: 50px; padding: 0 26px; border-radius: 999px; background: {{accent}}; color: #0A0B0E; display: flex; align-items: center; gap: 9px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em;">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"></path></svg>
+      Añadir una carpeta
+    </a>
+
+    <a href="Bienvenida.dc.html" style="margin-top: 18px; font-size: 12.5px; font-weight: 700; color: #8A919B;">¿Cómo funciona el escaneo?</a>
+
+  </div>
+
+  <div style="position: absolute; left: 16px; bottom: 96px; width: 358px; box-sizing: border-box; padding: 13px 15px; border-radius: 14px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); display: flex; align-items: center; gap: 12px;">
+    <span style="width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; color: #8A919B;">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v7.5l5 2.6"></path><circle cx="12" cy="12" r="8.5"></circle></svg>
+    </span>
+    <span style="flex-grow: 1; font-size: 12px; font-weight: 500; line-height: 1.4; color: #9BA2AC;">¿Ya añadiste una y sigue vacía? Puede que aún esté explorando.</span>
+    <a href="Carpetas.dc.html" style="font-size: 12px; font-weight: 800; color: {{accent}}; flex-shrink: 0;">Ver</a>
+  </div>
+
+  <div style="position: absolute; left: 0; bottom: 0; width: 390px; height: 74px; box-sizing: border-box; padding: 0 8px; background: rgba(12,14,18,0.78); backdrop-filter: blur(22px); border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: flex-start;">
+    <a href="Main.dc.html" style="flex-grow: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #8A919B;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4L12 4l8 6.4V19a1 1 0 0 1-1 1h-4.5v-5.6h-5V20H5a1 1 0 0 1-1-1z"></path></svg>
+      <span style="font-size: 10.5px; font-weight: 600;">Inicio</span>
+    </a>
+    <a href="Buscar.dc.html" style="flex-grow: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #8A919B;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.8-3.8"></path></svg>
+      <span style="font-size: 10.5px; font-weight: 600;">Buscar</span>
+    </a>
+    <a href="Vacio.dc.html" style="flex-grow: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: {{accent}};">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="1.6"></rect><rect x="13.5" y="4" width="7" height="7" rx="1.6"></rect><rect x="3.5" y="13" width="7" height="7" rx="1.6"></rect><rect x="13.5" y="13" width="7" height="7" rx="1.6"></rect></svg>
+      <span style="font-size: 10.5px; font-weight: 700;">Biblioteca</span>
+    </a>
+    <a href="Ajustes.dc.html" style="flex-grow: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #8A919B;">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7.5h8"></path><path d="M18.5 7.5H20"></path><path d="M4 16.5h4"></path><path d="M14.5 16.5H20"></path><circle cx="15.2" cy="7.5" r="2.4"></circle><circle cx="10.8" cy="16.5" r="2.4"></circle></svg>
+      <span style="font-size: 10.5px; font-weight: 600;">Ajustes</span>
+    </a>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>

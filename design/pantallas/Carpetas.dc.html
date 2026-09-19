@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Carpetas y escaneo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #0A0B0E; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0E; color: #F4F5F7;">
+
+  <div style="position: relative; padding: 44px 16px 0 16px; box-sizing: border-box; width: 390px;">
+
+    <div style="display: flex; align-items: center; gap: 10px; height: 48px;">
+      <a href="Ajustes.dc.html" aria-label="Volver a ajustes" style="width: 40px; height: 40px; margin-left: -8px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"></path></svg>
+      </a>
+      <h1 style="margin: 0; flex-grow: 1; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 22px; font-weight: 800; letter-spacing: -0.025em; color: #FFFFFF;">Carpetas</h1>
+      <button type="button" aria-label="Añadir carpeta" style="width: 40px; height: 40px; border-radius: 999px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.13); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"></path></svg>
+      </button>
+    </div>
+
+    <div style="margin-top: 8px; width: 358px; box-sizing: border-box; padding: 13px 14px; border-radius: 14px; background: rgba(139,156,255,0.08); border: 1px solid rgba(139,156,255,0.22);">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; border: 2px solid rgba(139,156,255,0.30); border-top-color: {{accent}}; display: block;"></span>
+        <span style="flex-grow: 1; font-size: 12.5px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Explorando Interno/Series…</span>
+        <button type="button" style="height: 28px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.14); font-size: 11.5px; font-weight: 700; color: #F4F5F7;">Pausar</button>
+      </div>
+      <div style="margin-top: 11px; width: 328px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden;">
+        <div style="width: 38%; height: 4px; border-radius: 999px; background: {{accent}};"></div>
+      </div>
+      <div style="margin-top: 8px; font-size: 11px; font-weight: 600; color: #A8AEB8;">412 de 1 084 archivos · 4 títulos nuevos · 2 sin identificar</div>
+    </div>
+
+    <div style="margin-top: 16px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #8A919B;">CARPETAS VIGILADAS</div>
+
+    <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
+
+      <button type="button" style="width: 358px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.08); text-align: left;">
+        <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; color: #A8AEB8;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5a2 2 0 0 1 2-2h3.7l1.8 2.2H19a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        </span>
+        <span style="flex-grow: 1; min-width: 0;">
+          <span style="display: block; font-size: 12.5px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Interno/Películas</span>
+          <span style="display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: #8A919B;">84 títulos · hace 2 h</span>
+        </span>
+        <span style="padding: 4px 9px; flex-shrink: 0; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.11); font-size: 10.5px; font-weight: 800; color: #C2C8D0;">Películas</span>
+      </button>
+
+      <a href="CarpetaDetalle.dc.html" style="width: 358px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.08);">
+        <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; color: #A8AEB8;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5a2 2 0 0 1 2-2h3.7l1.8 2.2H19a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        </span>
+        <span style="flex-grow: 1; min-width: 0;">
+          <span style="display: block; font-size: 12.5px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Interno/Series</span>
+          <span style="display: block; margin-top: 3px; font-size: 11px; font-weight: 600; color: {{accent}};">Explorando ahora…</span>
+        </span>
+        <span style="padding: 4px 9px; flex-shrink: 0; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.11); font-size: 10.5px; font-weight: 800; color: #C2C8D0;">Series</span>
+      </a>
+
+      <button type="button" style="width: 358px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.08); text-align: left;">
+        <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; background: rgba(255,255,255,0.07); display: flex; align-items: center; justify-content: center; color: #A8AEB8;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20.5h8"></path><path d="M12 17v3.5"></path><rect x="2.5" y="3.5" width="19" height="13.5" rx="2.4"></rect></svg>
+        </span>
+        <span style="flex-grow: 1; min-width: 0;">
+          <span style="display: block; font-size: 12.5px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tarjeta SD/Descargas</span>
+          <span style="display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: #8A919B;">31 títulos · ayer</span>
+        </span>
+        <span style="padding: 4px 9px; flex-shrink: 0; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.11); font-size: 10.5px; font-weight: 800; color: #C2C8D0;">Mixta</span>
+      </button>
+
+    </div>
+  </div>
+
+  <div style="position: absolute; top: 0; left: 0; width: 390px; height: 844px; background: rgba(6,8,10,0.66); backdrop-filter: blur(3px);"></div>
+
+  <div style="position: absolute; left: 0; bottom: 0; width: 390px; height: 344px; box-sizing: border-box; padding: 0 16px; border-radius: 24px 24px 0 0; background: #15181D; border-top: 1px solid rgba(255,255,255,0.10); box-shadow: 0 -20px 50px rgba(0,0,0,0.55);">
+
+    <div style="margin: 10px auto 0 auto; width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.20);"></div>
+
+    <h2 style="margin: 16px 0 0 0; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 20px; font-weight: 800; letter-spacing: -0.025em; color: #FFFFFF;">¿Qué contiene esta carpeta?</h2>
+
+    <div style="margin-top: 8px; display: inline-flex; align-items: center; gap: 7px; max-width: 358px; padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.09);">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8A919B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5a2 2 0 0 1 2-2h3.7l1.8 2.2H19a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      <span style="font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11px; font-weight: 600; color: #C2C8D0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tarjeta SD/Descargas/Series nuevas</span>
+    </div>
+
+    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+
+      <label style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; box-sizing: border-box; border-radius: 13px; background: rgba(139,156,255,0.12); border: 1px solid {{accent}}; cursor: pointer;">
+        <input type="radio" name="tipo" checked style="width: 18px; height: 18px; flex-shrink: 0; accent-color: #8B9CFF; margin: 0;">
+        <span style="flex-grow: 1;">
+          <span style="display: block; font-size: 13.5px; font-weight: 700; color: #FFFFFF;">Series</span>
+          <span style="display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #A8AEB8;">Busca temporada y episodio en cada nombre</span>
+        </span>
+      </label>
+
+      <label style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; box-sizing: border-box; border-radius: 13px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09); cursor: pointer;">
+        <input type="radio" name="tipo" style="width: 18px; height: 18px; flex-shrink: 0; accent-color: #8B9CFF; margin: 0;">
+        <span style="flex-grow: 1;">
+          <span style="display: block; font-size: 13.5px; font-weight: 700; color: #F4F5F7;">Películas</span>
+          <span style="display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #A8AEB8;">Un archivo, un título, con su año</span>
+        </span>
+      </label>
+
+      <label style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 14px; box-sizing: border-box; border-radius: 13px; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09); cursor: pointer;">
+        <input type="radio" name="tipo" style="width: 18px; height: 18px; flex-shrink: 0; accent-color: #8B9CFF; margin: 0;">
+        <span style="flex-grow: 1;">
+          <span style="display: block; font-size: 13.5px; font-weight: 700; color: #F4F5F7;">Detectar sola</span>
+          <span style="display: block; margin-top: 2px; font-size: 11px; font-weight: 500; color: #A8AEB8;">Decide por los nombres y pregunta si duda</span>
+        </span>
+      </label>
+
+    </div>
+
+    <a href="Coincidencias.dc.html" style="margin-top: 16px; width: 358px; height: 50px; box-sizing: border-box; border-radius: 999px; background: {{accent}}; color: #0A0B0E; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em;">
+      Explorar esta carpeta
+    </a>
+
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Primera apertura</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #0A0B0E; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #0A0B0E; color: #F4F5F7;">
+
+  <div style="position: absolute; top: 0; left: 0; width: 390px; height: 560px; overflow: hidden;">
+    <div style="position: absolute; top: -90px; left: -80px; width: 550px; height: 620px; filter: blur(70px); background: radial-gradient(54% 48% at 24% 20%, #2F5D6B 0%, rgba(47,93,107,0) 72%), radial-gradient(50% 44% at 84% 10%, #4C3A70 0%, rgba(76,58,112,0) 74%), radial-gradient(66% 58% at 58% 68%, #13303A 0%, rgba(19,48,58,0) 78%), #0A0B0E;"></div>
+    <div style="position: absolute; top: 0; left: 0; width: 390px; height: 560px; background: linear-gradient(180deg, rgba(10,11,14,0.34) 0%, rgba(10,11,14,0.52) 46%, rgba(10,11,14,0.94) 84%, #0A0B0E 100%);"></div>
+  </div>
+
+  <div style="position: relative; padding: 44px 24px 0 24px; box-sizing: border-box; width: 390px;">
+
+    <div style="display: flex; align-items: center; gap: 10px; height: 48px;">
+      <div style="width: 28px; height: 28px; border-radius: 9px; border: 1.5px solid {{accent}}; display: flex; align-items: center; justify-content: center;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="{{accent}}" aria-hidden="true"><path d="M9 5.5v13l10-6.5z"></path></svg>
+      </div>
+      <span style="font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 16px; font-weight: 800; letter-spacing: -0.015em; color: #F4F5F7;">[NOMBRE APP]</span>
+    </div>
+
+    <h1 style="margin: 100px 0 0 0; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 40px; font-weight: 800; line-height: 1.0; letter-spacing: -0.032em; color: #FFFFFF; text-wrap: pretty;">Tu cine,<br>en tus carpetas.</h1>
+
+    <p style="margin: 16px 0 0 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: #B9BFC8; text-wrap: pretty;">Dile dónde están tus archivos. Yo los ordeno, saco las temporadas y los episodios de cada nombre, y recuerdo por dónde ibas.</p>
+
+    <div style="margin-top: 32px; display: flex; flex-direction: column; gap: 16px;">
+
+      <div style="display: flex; align-items: flex-start; gap: 13px;">
+        <span style="width: 34px; height: 34px; flex-shrink: 0; border-radius: 11px; background: rgba(139,156,255,0.13); display: flex; align-items: center; justify-content: center; color: {{accent}};">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.6"></rect><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg>
+        </span>
+        <span style="flex-grow: 1; padding-top: 1px;">
+          <span style="display: block; font-size: 13.5px; font-weight: 700; color: #F4F5F7;">Permiso de lectura</span>
+          <span style="display: block; margin-top: 3px; font-size: 12px; font-weight: 500; line-height: 1.4; color: #9BA2AC;">Solo leo. Nunca muevo, renombro ni borro un archivo tuyo.</span>
+        </span>
+      </div>
+
+      <div style="display: flex; align-items: flex-start; gap: 13px;">
+        <span style="width: 34px; height: 34px; flex-shrink: 0; border-radius: 11px; background: rgba(139,156,255,0.13); display: flex; align-items: center; justify-content: center; color: {{accent}};">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5a2 2 0 0 1 2-2h3.7l1.8 2.2H19a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        </span>
+        <span style="flex-grow: 1; padding-top: 1px;">
+          <span style="display: block; font-size: 13.5px; font-weight: 700; color: #F4F5F7;">Elige tus carpetas</span>
+          <span style="display: block; margin-top: 3px; font-size: 12px; font-weight: 500; line-height: 1.4; color: #9BA2AC;">Marca cada una como películas o series, o deja que lo deduzca.</span>
+        </span>
+      </div>
+
+      <div style="display: flex; align-items: flex-start; gap: 13px;">
+        <span style="width: 34px; height: 34px; flex-shrink: 0; border-radius: 11px; background: rgba(139,156,255,0.13); display: flex; align-items: center; justify-content: center; color: {{accent}};">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+        </span>
+        <span style="flex-grow: 1; padding-top: 1px;">
+          <span style="display: block; font-size: 13.5px; font-weight: 700; color: #F4F5F7;">Y ya está</span>
+          <span style="display: block; margin-top: 3px; font-size: 12px; font-weight: 500; line-height: 1.4; color: #9BA2AC;">El escaneo sigue en segundo plano. Puedes ver algo mientras tanto.</span>
+        </span>
+      </div>
+
+    </div>
+  </div>
+
+  <a href="Carpetas.dc.html" style="position: absolute; left: 24px; bottom: 96px; width: 342px; height: 54px; box-sizing: border-box; border-radius: 999px; background: {{accent}}; color: #0A0B0E; display: flex; align-items: center; justify-content: center; font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em;">Dar permiso y elegir carpeta</a>
+
+  <a href="Main.dc.html" style="position: absolute; left: 0; bottom: 40px; width: 390px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #8A919B;">Ya sé cómo va, sáltatelo</a>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>

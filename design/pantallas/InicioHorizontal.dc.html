@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Inicio — horizontal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #0A0B0E; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; overflow: hidden; background: #0A0B0E; color: #F4F5F7;">
+
+  <div style="position: absolute; top: 0; left: 0; width: 844px; height: 390px; overflow: hidden;">
+    <div style="position: absolute; top: -80px; left: 120px; width: 880px; height: 520px; filter: blur(72px); background: radial-gradient(48% 56% at 70% 18%, #2F5D6B 0%, rgba(47,93,107,0) 72%), radial-gradient(44% 50% at 92% 62%, #4C3A70 0%, rgba(76,58,112,0) 74%), radial-gradient(52% 58% at 44% 46%, #14333D 0%, rgba(20,51,61,0) 78%), rgba(10,11,14,0);"></div>
+    <div style="position: absolute; top: 0; left: 0; width: 844px; height: 390px; background: linear-gradient(90deg, #0A0B0E 0%, rgba(10,11,14,0.93) 34%, rgba(10,11,14,0.62) 68%, rgba(10,11,14,0.34) 100%);"></div>
+    <div style="position: absolute; top: 0; left: 0; width: 844px; height: 390px; background: linear-gradient(180deg, rgba(10,11,14,0.10) 0%, rgba(10,11,14,0) 30%, rgba(10,11,14,0.62) 78%, rgba(10,11,14,0.86) 100%);"></div>
+  </div>
+
+  <div style="position: absolute; top: 0; left: 0; width: 76px; height: 390px; background: rgba(10,11,14,0.60); backdrop-filter: blur(24px); border-right: 1px solid rgba(255,255,255,0.07);"></div>
+
+  <div style="position: absolute; top: 18px; left: 22px; width: 32px; height: 32px; border-radius: 10px; border: 1.5px solid {{accent}}; display: flex; align-items: center; justify-content: center;">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="{{accent}}" aria-hidden="true"><path d="M9 5.5v13l10-6.5z"></path></svg>
+  </div>
+
+  <div style="position: absolute; top: 88px; left: 0; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 6px;">
+    <a href="Main.dc.html" style="width: 56px; height: 52px; border-radius: 14px; background: rgba(139,156,255,0.13); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: {{accent}};">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.4L12 4l8 6.4V19a1 1 0 0 1-1 1h-4.5v-5.6h-5V20H5a1 1 0 0 1-1-1z"></path></svg>
+      <span style="font-size: 9px; font-weight: 700;">Inicio</span>
+    </a>
+    <a href="Buscar.dc.html" style="width: 56px; height: 52px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A919B;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.8-3.8"></path></svg>
+      <span style="font-size: 9px; font-weight: 600;">Buscar</span>
+    </a>
+    <a href="Biblioteca.dc.html" style="width: 56px; height: 52px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A919B;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="1.6"></rect><rect x="13.5" y="4" width="7" height="7" rx="1.6"></rect><rect x="3.5" y="13" width="7" height="7" rx="1.6"></rect><rect x="13.5" y="13" width="7" height="7" rx="1.6"></rect></svg>
+      <span style="font-size: 9px; font-weight: 600;">Biblioteca</span>
+    </a>
+    <a href="Ajustes.dc.html" style="width: 56px; height: 52px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #8A919B;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7.5h8"></path><path d="M18.5 7.5H20"></path><path d="M4 16.5h4"></path><path d="M14.5 16.5H20"></path><circle cx="15.2" cy="7.5" r="2.4"></circle><circle cx="10.8" cy="16.5" r="2.4"></circle></svg>
+      <span style="font-size: 9px; font-weight: 600;">Ajustes</span>
+    </a>
+  </div>
+
+  <button type="button" aria-label="Perfil" style="position: absolute; bottom: 20px; left: 22px; width: 32px; height: 32px; border-radius: 999px; background: linear-gradient(150deg, #4C3A70 0%, #1A2233 100%); border: 1px solid rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #E4E7EC;">A</button>
+
+  <div style="position: absolute; top: 34px; left: 108px; width: 430px;">
+    <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.17em; color: {{accent}};">POR DONDE LO DEJASTE</div>
+    <h1 style="margin: 9px 0 0 0; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 36px; font-weight: 800; line-height: 1.0; letter-spacing: -0.028em; color: #FFFFFF; text-wrap: pretty;">Astillas de Cristal</h1>
+    <div style="margin-top: 9px; font-size: 12.5px; font-weight: 600; color: #C2C8D0;">Temporada 2 · Episodio 4 — El pozo seco</div>
+
+    <div style="margin-top: 13px; width: 330px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.18); overflow: hidden;">
+      <div style="width: 63%; height: 4px; border-radius: 999px; background: {{resume}};"></div>
+    </div>
+    <div style="margin-top: 7px; width: 330px; display: flex; align-items: center; justify-content: space-between;">
+      <span style="font-size: 11px; font-weight: 600; color: #A8AEB8;">Quedan 22 min</span>
+      <span style="font-size: 11px; font-weight: 600; color: #A8AEB8;">0:29:06 / 0:51:12</span>
+    </div>
+
+    <div style="margin-top: 15px; display: flex; align-items: center; gap: 10px;">
+      <a href="Reproductor.dc.html" style="height: 46px; padding: 0 22px; border-radius: 999px; background: {{accent}}; color: #0A0B0E; display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"></path></svg>
+        Reanudar
+      </a>
+      <a href="Serie.dc.html" style="height: 46px; padding: 0 18px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(18px); color: #F4F5F7; display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11.5v5"></path><path d="M12 8.2h.01"></path></svg>
+        Episodios
+      </a>
+    </div>
+  </div>
+
+  <div style="position: absolute; top: 228px; left: 108px; font-size: 10px; font-weight: 800; letter-spacing: 0.15em; color: #8A919B;">CONTINUAR VIENDO</div>
+
+  <div style="position: absolute; top: 251px; left: 108px; width: 736px; display: flex; gap: 14px; overflow: hidden;">
+    <a href="Pelicula.dc.html" style="display: block; width: 148px; flex-shrink: 0;">
+      <div style="position: relative; width: 148px; height: 83px; border-radius: 11px; overflow: hidden; background: linear-gradient(150deg, #1E3A4C 0%, #0B1116 100%); border: 1px solid rgba(255,255,255,0.08);">
+        <span style="position: absolute; left: 10px; top: 9px; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 13px; font-weight: 700; line-height: 1.05; color: rgba(255,255,255,0.90);">El Último<br>Faro</span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 148px; height: 3px; background: rgba(255,255,255,0.20); display: block;"></span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 41%; height: 3px; background: {{resume}}; display: block;"></span>
+      </div>
+      <div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">El Último Faro</div>
+      <div style="margin-top: 3px; font-size: 10.5px; font-weight: 500; color: #A8AEB8;">Quedan 1 h 05</div>
+    </a>
+    <a href="Serie.dc.html" style="display: block; width: 148px; flex-shrink: 0;">
+      <div style="position: relative; width: 148px; height: 83px; border-radius: 11px; overflow: hidden; background: linear-gradient(150deg, #22304C 0%, #0B1018 100%); border: 1px solid rgba(255,255,255,0.08);">
+        <span style="position: absolute; left: 10px; top: 9px; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 13px; font-weight: 700; line-height: 1.05; color: rgba(255,255,255,0.90);">Puerto<br>Norte</span>
+        <span style="position: absolute; right: 8px; top: 8px; padding: 2px 6px; border-radius: 5px; background: rgba(8,10,13,0.62); font-size: 9.5px; font-weight: 800; color: #E4E7EC;">T1 · E09</span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 148px; height: 3px; background: rgba(255,255,255,0.20); display: block;"></span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 12%; height: 3px; background: {{resume}}; display: block;"></span>
+      </div>
+      <div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">La niebla vuelve</div>
+      <div style="margin-top: 3px; font-size: 10.5px; font-weight: 500; color: #A8AEB8;">Quedan 45 min</div>
+    </a>
+    <a href="Pelicula.dc.html" style="display: block; width: 148px; flex-shrink: 0;">
+      <div style="position: relative; width: 148px; height: 83px; border-radius: 11px; overflow: hidden; background: linear-gradient(150deg, #4A2323 0%, #150C0C 100%); border: 1px solid rgba(255,255,255,0.08);">
+        <span style="position: absolute; left: 10px; top: 9px; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 13px; font-weight: 700; line-height: 1.05; color: rgba(255,255,255,0.90);">Invierno<br>en Marte</span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 148px; height: 3px; background: rgba(255,255,255,0.20); display: block;"></span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 88%; height: 3px; background: {{resume}}; display: block;"></span>
+      </div>
+      <div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Invierno en Marte</div>
+      <div style="margin-top: 3px; font-size: 10.5px; font-weight: 500; color: #A8AEB8;">Quedan 14 min</div>
+    </a>
+    <a href="Serie.dc.html" style="display: block; width: 148px; flex-shrink: 0;">
+      <div style="position: relative; width: 148px; height: 83px; border-radius: 11px; overflow: hidden; background: linear-gradient(150deg, #1E4046 0%, #0A1416 100%); border: 1px solid rgba(255,255,255,0.08);">
+        <span style="position: absolute; left: 10px; top: 9px; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 13px; font-weight: 700; line-height: 1.05; color: rgba(255,255,255,0.90);">La Marea<br>Baja</span>
+        <span style="position: absolute; right: 8px; top: 8px; padding: 2px 6px; border-radius: 5px; background: rgba(8,10,13,0.62); font-size: 9.5px; font-weight: 800; color: #E4E7EC;">T3 · E02</span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 148px; height: 3px; background: rgba(255,255,255,0.20); display: block;"></span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 27%; height: 3px; background: {{resume}}; display: block;"></span>
+      </div>
+      <div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Piedra sobre piedra</div>
+      <div style="margin-top: 3px; font-size: 10.5px; font-weight: 500; color: #A8AEB8;">Quedan 36 min</div>
+    </a>
+    <a href="Pelicula.dc.html" style="display: block; width: 148px; flex-shrink: 0;">
+      <div style="position: relative; width: 148px; height: 83px; border-radius: 11px; overflow: hidden; background: linear-gradient(150deg, #3A1E4C 0%, #12080F 100%); border: 1px solid rgba(255,255,255,0.08);">
+        <span style="position: absolute; left: 10px; top: 9px; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 13px; font-weight: 700; line-height: 1.05; color: rgba(255,255,255,0.90);">Noche<br>de Neón</span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 148px; height: 3px; background: rgba(255,255,255,0.20); display: block;"></span>
+        <span style="position: absolute; left: 0; bottom: 0; width: 58%; height: 3px; background: {{resume}}; display: block;"></span>
+      </div>
+      <div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #F4F5F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Noche de Neón</div>
+      <div style="margin-top: 3px; font-size: 10.5px; font-weight: 500; color: #A8AEB8;">Quedan 41 min</div>
+    </a>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>

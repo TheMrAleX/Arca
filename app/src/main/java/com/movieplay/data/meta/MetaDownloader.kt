@@ -1,0 +1,300 @@
+package com.movieplay.data.meta
+
+import android.content.Context
+import android.util.Log
+import com.movieplay.data.Prefs
+import com.movieplay.data.db.AppDatabase
+import com.movieplay.data.db.MetaEntity
+import com.movieplay.data.model.Movie
+import com.movieplay.data.model.Show
+import com.movieplay.data.parse.NameParser
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import java.io.File
+import kotlin.math.abs
+
+/** Estado de una descarga, por ficha ("tv:…" o "movie:…"). */
+data class MetaProgress(
+    val running: Boolean = false,
+    val text: String = "",
+    val fraction: Float = 0f,
+    val error: String? = null,
+    val done: Boolean = false,
+    /** Varias fichas posibles: que elija el usuario. */
+    val candidates: List<SearchHit>? = null,
+)
+
+/**
+ * Descarga de metadatos bajo demanda: textos en el idioma elegido y las imágenes que hacen
+ * falta (carátula vertical, fondo horizontal y un fotograma por cada episodio que TIENES,
+ * no de toda la serie). Todo queda en disco y funciona después sin conexión.
+ */
+class MetaDownloader(context: Context, private val db: AppDatabase, private val prefs: Prefs, private val scope: CoroutineScope) {
+    private val dir = File(context.filesDir, "meta").apply { mkdirs() }
+    private val _state = MutableStateFlow<Map<String, MetaProgress>>(emptyMap())
+    val state: StateFlow<Map<String, MetaProgress>> = _state
+    private val jobs = HashMap<String, Job>()
+
+    private fun set(key: String, p: MetaProgress?) = _state.update { if (p == null) it - key else it + (key to p) }
+
+    fun dismiss(key: String) = set(key, null)
+
+    private fun api(): Tmdb {
+        val k = prefs.settings.value.tmdbKey
+        if (k.isBlank()) throw TmdbException("Falta la clave de TMDB.")
+        return Tmdb(k)
+    }
+
+    fun cacheSize(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0
+
+    suspend fun deleteAll() = withContext(Dispatchers.IO) {
+        db.meta().deleteAll()
+        dir.listFiles()?.forEach { it.delete() }
+    }
+
+    // ------------------------------------------------------------------ elegir ficha
+
+    /**
+     * Las fichas que encajan con el nombre: iguales, o que lo contienen
+     * ("La leyenda de Aang" → "Avatar: La leyenda de Aang"), filtradas por año si se sabe.
+     */
+    private fun pool(hits: List<SearchHit>, title: String, year: Int?): List<SearchHit> {
+        val k = NameParser.key(title)
+        fun same(h: SearchHit) = NameParser.key(h.title) == k || NameParser.key(h.original ?: "") == k
+        fun contains(h: SearchHit): Boolean {
+            if (k.length < 4) return false
+            val a = NameParser.key(h.title)
+            val b = NameParser.key(h.original ?: "")
+            return a.contains(k) || k.contains(a) || (b.isNotEmpty() && (b.contains(k) || k.contains(b)))
+        }
+        var p = hits.filter { same(it) }.ifEmpty { hits.filter { contains(it) } }
+        if (year != null) {
+            val byYear = p.filter { it.year != null && abs(it.year - year) <= 1 }
+            if (byYear.isNotEmpty()) p = byYear
+        }
+        return p
+    }
+
+    /**
+     * Cuánto se parece una ficha de TMDB a lo que tienes: cada temporada tuya que existe y
+     * llega a tu último episodio suma; la que no existe resta. Separa Avatar (2005, 3
+     * temporadas de 20) de su remake (2024, 1 temporada de 8).
+     */
+    private fun structureScore(d: JsonObject, show: Show): Int {
+        val seasons = d.arr("seasons").map { it.jsonObject }.associate { (it.int("season_number") ?: -1) to (it.int("episode_count") ?: 0) }
+        return show.episodes.groupBy { it.season }.entries.sumOf { (s, eps) ->
+            val count = seasons[s]
+            val maxEp = eps.maxOf { it.number }
+            when {
+                count == null -> -3
+                count >= maxEp -> 2
+                else -> -1
+            }.toInt()
+        }
+    }
+
+    /** La ficha buena sin preguntar, o null si hay dudas de verdad (entonces se enseña la lista). */
+    private fun chooseShow(api: Tmdb, hits: List<SearchHit>, title: String, year: Int?, show: Show, lang: String): Long? {
+        if (hits.isEmpty()) return null
+        val p = pool(hits, title, year)
+        if (p.isEmpty()) return if (hits.size == 1) hits[0].id else null
+        if (p.size == 1) return p[0].id
+        val scored = p.take(4).map { h -> h to structureScore(api.tv(h.id, lang), show) }.sortedByDescending { it.second }
+        return scored[0].takeIf { it.second > scored[1].second }?.first?.id
+    }
+
+    private fun chooseMovie(hits: List<SearchHit>, title: String, year: Int?): Long? {
+        if (hits.isEmpty()) return null
+        val p = pool(hits, title, year)
+        return when {
+            p.size == 1 -> p[0].id
+            p.isEmpty() && hits.size == 1 -> hits[0].id
+            else -> null
+        }
+    }
+
+    /** Si la ficha cambia (se eligió otra), fuera las imágenes de la anterior. */
+    private suspend fun dropOldImages(key: String, prefix: String, newId: Long) {
+        val old = db.meta().get(key)?.tmdbId ?: return
+        if (old != newId) dir.listFiles()?.filter { it.name.startsWith("$prefix${old}_") }?.forEach { it.delete() }
+    }
+
+    // ------------------------------------------------------------------ series
+
+    fun downloadShow(show: Show, lang: String, tmdbId: Long? = null, query: String? = null) {
+        val key = show.metaKey
+        if (jobs[key]?.isActive == true) return
+        jobs[key] = scope.launch(Dispatchers.IO) {
+            try {
+                runShow(show, lang, tmdbId, query)
+            } catch (e: TmdbException) {
+                set(key, MetaProgress(error = e.userMessage))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Metadatos de ${show.title}", e)
+                set(key, MetaProgress(error = "No he podido descargar los metadatos (${e.javaClass.simpleName})."))
+            }
+        }
+    }
+
+    private suspend fun runShow(show: Show, lang: String, forcedId: Long?, query: String?) {
+        val key = show.metaKey
+        val (q, qYear) = splitYear(query ?: show.fileTitle.ifBlank { show.title })
+        val year = qYear ?: show.fileYear
+        set(key, MetaProgress(running = true, text = "Buscando «$q» en TMDB…"))
+        val api = api()
+        val id = forcedId ?: run {
+            var hits = api.searchTv(q, year, lang)
+            if (hits.isEmpty() && year != null) hits = api.searchTv(q, null, lang)
+            val chosen = chooseShow(api, hits, q, year, show, lang)
+            if (chosen == null) {
+                set(key, if (hits.isEmpty()) MetaProgress(error = "No encuentro «$q» en TMDB.", candidates = emptyList())
+                else MetaProgress(candidates = hits.take(8)))
+                return
+            }
+            chosen
+        }
+        dropOldImages(key, "tv", id)
+        set(key, MetaProgress(running = true, text = "Descargando la ficha…", fraction = 0.05f))
+        val d = api.tv(id, lang)
+        val en = if (lang != EN && (d.str("overview") == null)) runCatching { api.tv(id, EN) }.getOrNull() else null
+
+        // Temporadas que tienes; la ficha de cada una trae nombre, sinopsis y fotograma de sus episodios.
+        val have = show.episodes.groupBy { it.season }
+        val seasons = HashMap<Int, JsonObject>()
+        val seasonsEn = HashMap<Int, JsonObject>()
+        for ((i, s) in have.keys.sorted().withIndex()) {
+            set(key, MetaProgress(running = true, text = "Leyendo la temporada $s…", fraction = 0.05f + 0.15f * i / have.size))
+            val sj = api.season(id, s, lang) ?: continue
+            seasons[s] = sj
+            val needsEn = lang != EN && sj.arr("episodes").map { it.jsonObject }.any { isGeneric(it.str("name")) || it.str("overview") == null }
+            if (needsEn) api.season(id, s, EN)?.let { seasonsEn[s] = it }
+        }
+
+        // Imágenes: carátula, fondo y un fotograma por episodio que tengas.
+        data class Img(val path: String, val size: String, val file: File)
+        val imgs = ArrayList<Img>()
+        val poster = d.str("poster_path")?.let { Img(it, "w500", File(dir, "tv${id}_poster.jpg")) }
+        val backdrop = d.str("backdrop_path")?.let { Img(it, "w1280", File(dir, "tv${id}_backdrop.jpg")) }
+        listOfNotNull(poster, backdrop).forEach { imgs += it }
+        val epRows = ArrayList<MetaEntity>()
+        for ((s, eps) in have) {
+            val list = seasons[s]?.arr("episodes")?.map { it.jsonObject } ?: continue
+            val listEn = seasonsEn[s]?.arr("episodes")?.map { it.jsonObject }.orEmpty()
+            for (e in eps) {
+                val j = list.firstOrNull { it.int("episode_number") == e.number } ?: continue
+                val je = listEn.firstOrNull { it.int("episode_number") == e.number }
+                val still = j.str("still_path")?.let { Img(it, "w500", File(dir, "tv${id}_s${s}e${e.number}.jpg")) }
+                still?.let { imgs += it }
+                val name = j.str("name")?.takeIf { !isGeneric(it) } ?: je?.str("name")?.takeIf { !isGeneric(it) } ?: j.str("name")
+                epRows += MetaEntity(
+                    key = show.episodeKey(s, e.number), tmdbId = j.long("id"), lang = lang,
+                    title = name, overview = j.str("overview") ?: je?.str("overview"),
+                    stillPath = still?.file?.absolutePath, year = j.str("air_date").year(), runtimeMin = j.int("runtime"),
+                )
+            }
+        }
+        var done = 0
+        val ok = HashSet<File>()
+        for (img in imgs) {
+            set(key, MetaProgress(running = true, text = "Descargando imágenes… ${done + 1} de ${imgs.size}", fraction = 0.2f + 0.8f * done / imgs.size.coerceAtLeast(1)))
+            if (img.file.exists() && img.file.length() > 0 || api.download(img.path, img.size, img.file)) ok += img.file
+            done++
+        }
+        fun okPath(i: Img?) = i?.file?.takeIf { it in ok }?.absolutePath
+        val genres = d.arr("genres").mapNotNull { it.jsonObject.str("name") }.joinToString("|").ifEmpty { null }
+        val tvRow = MetaEntity(
+            key = key, tmdbId = id, lang = lang,
+            title = d.str("name"), overview = d.str("overview") ?: en?.str("overview"),
+            posterPath = okPath(poster), backdropPath = okPath(backdrop), genres = genres,
+            year = d.str("first_air_date").year(),
+            yearEnd = d.str("last_air_date").year()?.takeIf { d.str("status") in setOf("Ended", "Canceled") },
+        )
+        db.meta().upsertAll(listOf(tvRow) + epRows.map { r -> r.copy(stillPath = r.stillPath?.takeIf { p -> ok.any { it.absolutePath == p } }) })
+        val missing = show.episodes.size - epRows.size
+        set(key, MetaProgress(done = true, text = if (missing > 0) "Listo. $missing episodios no están en TMDB con esa numeración." else "Listo"))
+    }
+
+    // ------------------------------------------------------------------ películas
+
+    fun downloadMovie(movie: Movie, lang: String, tmdbId: Long? = null, query: String? = null) {
+        val key = movie.metaKey
+        if (jobs[key]?.isActive == true) return
+        jobs[key] = scope.launch(Dispatchers.IO) {
+            try {
+                runMovie(movie, lang, tmdbId, query)
+            } catch (e: TmdbException) {
+                set(key, MetaProgress(error = e.userMessage))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Metadatos de ${movie.title}", e)
+                set(key, MetaProgress(error = "No he podido descargar los metadatos (${e.javaClass.simpleName})."))
+            }
+        }
+    }
+
+    private suspend fun runMovie(movie: Movie, lang: String, forcedId: Long?, query: String?) {
+        val key = movie.metaKey
+        val (q, qYear) = splitYear(query ?: movie.fileTitle.ifBlank { movie.title })
+        val year = qYear ?: movie.fileYear
+        set(key, MetaProgress(running = true, text = "Buscando «$q» en TMDB…"))
+        val api = api()
+        val id = forcedId ?: run {
+            var hits = api.searchMovie(q, year, lang)
+            if (hits.isEmpty() && year != null) hits = api.searchMovie(q, null, lang)
+            val chosen = chooseMovie(hits, q, year)
+            if (chosen == null) {
+                set(key, if (hits.isEmpty()) MetaProgress(error = "No encuentro «$q» en TMDB.", candidates = emptyList())
+                else MetaProgress(candidates = hits.take(8)))
+                return
+            }
+            chosen
+        }
+        dropOldImages(key, "movie", id)
+        set(key, MetaProgress(running = true, text = "Descargando la ficha…", fraction = 0.2f))
+        val d = api.movie(id, lang)
+        val en = if (lang != EN && d.str("overview") == null) runCatching { api.movie(id, EN) }.getOrNull() else null
+        val poster = d.str("poster_path")?.let { File(dir, "movie${id}_poster.jpg").takeIf { f -> f.exists() || api.download(it, "w500", f) } }
+        set(key, MetaProgress(running = true, text = "Descargando imágenes…", fraction = 0.6f))
+        val backdrop = d.str("backdrop_path")?.let { File(dir, "movie${id}_backdrop.jpg").takeIf { f -> f.exists() || api.download(it, "w1280", f) } }
+        db.meta().upsertAll(
+            listOf(
+                MetaEntity(
+                    key = key, tmdbId = id, lang = lang, title = d.str("title"),
+                    overview = d.str("overview") ?: en?.str("overview"),
+                    posterPath = poster?.absolutePath, backdropPath = backdrop?.absolutePath,
+                    genres = d.arr("genres").mapNotNull { it.jsonObject.str("name") }.joinToString("|").ifEmpty { null },
+                    year = d.str("release_date").year(), runtimeMin = d.int("runtime"),
+                ),
+            ),
+        )
+        set(key, MetaProgress(done = true, text = "Listo"))
+    }
+
+    /** "Episodio 5", "Episode 5": TMDB lo pone cuando no hay traducción. */
+    private fun isGeneric(name: String?): Boolean =
+        name == null || Regex("(?i)^(episodio|episode|capítulo|capitulo|cap\\.?)\\s*\\d+$").matches(name.trim())
+
+    companion object {
+        /** "Avatar (2005)", "Avatar 2005" → ("Avatar", 2005): el año escrito es un filtro, no parte del título. */
+        fun splitYear(q: String): Pair<String, Int?> {
+            val m = Regex("^(.*?)[\\s._-]*[(\\[]?((?:19|20)\\d{2})[)\\]]?\\s*$").find(q.trim())
+            val title = m?.groupValues?.get(1)?.trim()
+            return if (m != null && !title.isNullOrBlank()) title to m.groupValues[2].toInt() else q.trim() to null
+        }
+
+        const val ES = "es-ES"
+        const val EN = "en-US"
+        private const val TAG = "Meta"
+    }
+}

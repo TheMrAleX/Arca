@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Subtítulos y audio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #000000; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; overflow: hidden; background: #060809; color: #F4F5F7;">
+
+  <div style="position: absolute; top: 0; left: 0; width: 844px; height: 390px; background: radial-gradient(36% 54% at 40% 40%, #45646D 0%, rgba(69,100,109,0) 68%), radial-gradient(30% 42% at 14% 70%, #22323B 0%, rgba(34,50,59,0) 72%), linear-gradient(180deg, #0E1519 0%, #060809 100%);"></div>
+  <div style="position: absolute; top: 0; left: 0; width: 844px; height: 390px; background: linear-gradient(90deg, rgba(6,8,9,0.30) 0%, rgba(6,8,9,0.45) 46%, rgba(6,8,9,0.82) 100%);"></div>
+
+  <div style="position: absolute; top: 18px; left: 24px; display: flex; align-items: center; gap: 12px;">
+    <a href="Reproductor.dc.html" aria-label="Cerrar y volver al reproductor" style="width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <span style="font-size: 13px; font-weight: 700; color: #C2C8D0;">El pozo seco · T2 · E04</span>
+  </div>
+
+  <div style="position: absolute; left: 30px; bottom: 30px; padding: 9px 16px; border-radius: 8px; background: rgba(0,0,0,0.62); font-size: 15px; font-weight: 600; color: #FFFFFF;">— Aquí no ha llovido en nueve meses.</div>
+
+  <div style="position: absolute; top: 0; right: 0; width: 372px; height: 390px; box-sizing: border-box; padding: 20px 22px; background: rgba(16,19,23,0.90); backdrop-filter: blur(26px); border-left: 1px solid rgba(255,255,255,0.10);">
+
+    <div style="display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);">
+      <button type="button" style="flex-grow: 1; height: 34px; border-radius: 9px; background: {{accent}}; font-size: 12.5px; font-weight: 800; color: #0A0B0E;">Subtítulos</button>
+      <button type="button" style="flex-grow: 1; height: 34px; border-radius: 9px; font-size: 12.5px; font-weight: 700; color: #A8AEB8;">Audio</button>
+    </div>
+
+    <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 6px;">
+
+      <button type="button" style="width: 328px; box-sizing: border-box; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 13px; border-radius: 11px; text-align: left;">
+        <span style="width: 16px; flex-shrink: 0;"></span>
+        <span style="flex-grow: 1; font-size: 13px; font-weight: 600; color: #A8AEB8;">Ninguno</span>
+      </button>
+
+      <button type="button" style="width: 328px; box-sizing: border-box; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 13px; border-radius: 11px; background: rgba(139,156,255,0.13); border: 1px solid {{accent}}; text-align: left;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; color: #8B9CFF;" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+        <span style="flex-grow: 1; font-size: 13px; font-weight: 700; color: #FFFFFF;">Español</span>
+        <span style="font-size: 10.5px; font-weight: 700; color: #8A919B;">embebido</span>
+      </button>
+
+      <button type="button" style="width: 328px; box-sizing: border-box; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 13px; border-radius: 11px; text-align: left;">
+        <span style="width: 16px; flex-shrink: 0;"></span>
+        <span style="flex-grow: 1; font-size: 13px; font-weight: 600; color: #D6DAE0;">Español · forzados</span>
+        <span style="font-size: 10.5px; font-weight: 700; color: #8A919B;">embebido</span>
+      </button>
+
+      <button type="button" style="width: 328px; box-sizing: border-box; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 13px; border-radius: 11px; text-align: left;">
+        <span style="width: 16px; flex-shrink: 0;"></span>
+        <span style="flex-grow: 1; font-size: 13px; font-weight: 600; color: #D6DAE0;">English</span>
+        <span style="font-size: 10.5px; font-weight: 700; color: #8A919B;">.srt</span>
+      </button>
+
+      <button type="button" style="width: 328px; box-sizing: border-box; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 13px; border-radius: 11px; border: 1px dashed rgba(255,255,255,0.14); text-align: left;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A8AEB8" stroke-width="1.9" stroke-linecap="round" style="flex-shrink: 0;" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"></path></svg>
+        <span style="flex-grow: 1; font-size: 13px; font-weight: 700; color: #C2C8D0;">Abrir un .srt o .ass del teléfono</span>
+      </button>
+
+    </div>
+
+    <div style="margin-top: 18px; height: 1px; background: rgba(255,255,255,0.09);"></div>
+
+    <div style="margin-top: 16px; display: flex; align-items: center; gap: 12px;">
+      <span style="flex-grow: 1;">
+        <span style="display: block; font-size: 12.5px; font-weight: 700; color: #F4F5F7;">Retardo</span>
+        <span style="display: block; margin-top: 2px; font-size: 10.5px; font-weight: 500; color: #8A919B;">Si van adelantados, réstale</span>
+      </span>
+      <button type="button" aria-label="Menos retardo" style="width: 38px; height: 38px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5.5 12h13"></path></svg>
+      </button>
+      <span style="min-width: 62px; text-align: center; font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: #FFFFFF;">−0,2 s</span>
+      <button type="button" aria-label="Más retardo" style="width: 38px; height: 38px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"></path></svg>
+      </button>
+    </div>
+
+    <div style="margin-top: 14px; display: flex; align-items: center; gap: 12px;">
+      <span style="flex-grow: 1; font-size: 12.5px; font-weight: 700; color: #F4F5F7;">Tamaño</span>
+      <span style="display: flex; gap: 4px; padding: 4px; border-radius: 11px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);">
+        <button type="button" style="width: 42px; height: 32px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #A8AEB8;">S</button>
+        <button type="button" style="width: 42px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.14); font-size: 12px; font-weight: 800; color: #FFFFFF;">M</button>
+        <button type="button" style="width: 42px; height: 32px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #A8AEB8;">L</button>
+      </span>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>

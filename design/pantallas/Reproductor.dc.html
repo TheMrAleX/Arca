@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor — horizontal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body { margin: 0; background: #000000; font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #8B9CFF; text-decoration: none; }
+a:hover { color: #B3BDFF; }
+button { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; overflow: hidden; background: #060809; color: #F4F5F7;">
+
+  <div style="position: absolute; top: 0; left: 0; width: 844px; height: 390px; background: radial-gradient(36% 54% at 64% 40%, #45646D 0%, rgba(69,100,109,0) 68%), radial-gradient(30% 42% at 22% 70%, #22323B 0%, rgba(34,50,59,0) 72%), linear-gradient(180deg, #0E1519 0%, #060809 100%);"></div>
+  <div style="position: absolute; top: 0; left: 0; width: 844px; height: 390px; background: radial-gradient(72% 74% at 50% 50%, rgba(0,0,0,0) 38%, rgba(0,0,0,0.62) 100%);"></div>
+
+  <div style="position: absolute; top: 0; left: 0; width: 844px; height: 120px; background: linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.30) 55%, rgba(0,0,0,0) 100%);"></div>
+  <div style="position: absolute; bottom: 0; left: 0; width: 844px; height: 170px; background: linear-gradient(0deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.44) 52%, rgba(0,0,0,0) 100%);"></div>
+
+  <div style="position: absolute; top: 18px; left: 24px; width: 796px; height: 44px; display: flex; align-items: center; gap: 14px;">
+    <a href="Serie.dc.html" aria-label="Volver a la serie" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex-grow: 1; min-width: 0;">
+      <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #A8AEB8;">ASTILLAS DE CRISTAL · T2 · E04</div>
+      <div style="margin-top: 3px; font-family: 'Bricolage Grotesque', Georgia, serif; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF;">El pozo seco</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+      <button type="button" aria-label="Subtítulos" style="width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"></rect><path d="M10 10.8a2.6 2.6 0 1 0 0 2.4"></path><path d="M17.2 10.8a2.6 2.6 0 1 0 0 2.4"></path></svg>
+      </button>
+      <button type="button" aria-label="Pista de audio" style="width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.2h3.2L11.5 5.5v13L7.2 14.8H4z"></path><path d="M15 9.6a3.6 3.6 0 0 1 0 4.8"></path><path d="M17.8 7.2a7 7 0 0 1 0 9.6"></path></svg>
+      </button>
+      <button type="button" aria-label="Enviar a otra pantalla" style="width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4"></path><path d="M3 13a6 6 0 0 1 6 6"></path><path d="M3 17.5a2.5 2.5 0 0 1 2.5 2.5"></path></svg>
+      </button>
+      <button type="button" aria-label="Bloquear controles" style="width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.6"></rect><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <div style="position: absolute; top: 152px; left: 0; width: 844px; display: flex; align-items: center; justify-content: center; gap: 34px;">
+    <button type="button" aria-label="Retroceder 10 segundos" style="position: relative; width: 54px; height: 54px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.2a6.8 6.8 0 1 1-6.6 8.3"></path><path d="M12 5.2L14.8 2.6"></path><path d="M12 5.2L14.8 7.8"></path></svg>
+      <span style="position: absolute; font-size: 9.5px; font-weight: 800; letter-spacing: -0.02em; color: #F4F5F7;">10</span>
+    </button>
+    <button type="button" aria-label="Pausar" style="width: 78px; height: 78px; border-radius: 999px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.26); backdrop-filter: blur(18px); box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; color: #FFFFFF;">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="4.5" width="4.4" height="15" rx="1.6"></rect><rect x="13.1" y="4.5" width="4.4" height="15" rx="1.6"></rect></svg>
+    </button>
+    <button type="button" aria-label="Avanzar 10 segundos" style="position: relative; width: 54px; height: 54px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.2a6.8 6.8 0 1 0 6.6 8.3"></path><path d="M12 5.2L9.2 2.6"></path><path d="M12 5.2L9.2 7.8"></path></svg>
+      <span style="position: absolute; font-size: 9.5px; font-weight: 800; letter-spacing: -0.02em; color: #F4F5F7;">10</span>
+    </button>
+  </div>
+
+  <div style="position: absolute; bottom: 88px; left: 24px; width: 796px; display: flex; align-items: center; gap: 14px;">
+    <span style="font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: #E4E7EC; flex-shrink: 0;">0:29:06</span>
+    <span style="position: relative; flex-grow: 1; height: 16px; display: flex; align-items: center;">
+      <span style="position: absolute; left: 0; width: 100%; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.20); display: block;"></span>
+      <span style="position: absolute; left: 0; width: 74%; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.32); display: block;"></span>
+      <span style="position: absolute; left: 0; width: 57%; height: 5px; border-radius: 999px; background: {{accent}}; display: block;"></span>
+      <span style="position: absolute; left: 57%; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,0.5); display: block;"></span>
+    </span>
+    <span style="font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: #A8AEB8; flex-shrink: 0;">-0:22:06</span>
+  </div>
+
+  <div style="position: absolute; bottom: 24px; left: 24px; width: 796px; display: flex; align-items: center; gap: 10px;">
+    <a href="Reproductor.dc.html" style="height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; gap: 10px;">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="color: #F4F5F7;" aria-hidden="true"><path d="M6 5.5v13l9-6.5z"></path><rect x="16.4" y="5.5" width="2.6" height="13" rx="1.2"></rect></svg>
+      <span style="font-size: 12.5px; font-weight: 700; color: #F4F5F7;">Siguiente · E05 Marea alta</span>
+    </a>
+    <span style="flex-grow: 1;"></span>
+    <button type="button" style="height: 44px; padding: 0 15px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); font-size: 12.5px; font-weight: 800; color: #F4F5F7;">1,0×</button>
+    <button type="button" style="height: 44px; padding: 0 15px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; gap: 8px;">
+      <span style="font-size: 12.5px; font-weight: 800; color: #F4F5F7;">ES 5.1</span>
+      <span style="width: 1px; height: 16px; background: rgba(255,255,255,0.22); display: block;"></span>
+      <span style="font-size: 12.5px; font-weight: 800; color: {{accent}};">SUB ES</span>
+    </button>
+    <button type="button" aria-label="Ajustar a la pantalla" style="width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(14px); display: flex; align-items: center; justify-content: center; color: #F4F5F7;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5.6a1.6 1.6 0 0 1 1.6-1.6H9"></path><path d="M20 9V5.6A1.6 1.6 0 0 0 18.4 4H15"></path><path d="M4 15v3.4A1.6 1.6 0 0 0 5.6 20H9"></path><path d="M20 15v3.4a1.6 1.6 0 0 1-1.6 1.6H15"></path></svg>
+    </button>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8B9CFF","options":["#8B9CFF","#6FE3C4","#F2C14E","#FF8E72"],"section":"Tema"},"resume":{"editor":"color","default":"#FF9E7A","options":["#FF9E7A","#8B9CFF","#6FE3C4"],"section":"Tema"},"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8B9CFF',
+      resume: this.props.resume ?? '#FF9E7A'
+    };
+  }
+}
+</script>
+</body>
+</html>
