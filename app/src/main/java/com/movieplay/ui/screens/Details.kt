@@ -1,5 +1,7 @@
 package com.movieplay.ui.screens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -350,13 +352,16 @@ fun ShowScreen(nav: Nav, id: Long) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Box {
-                Backdrop(show.backdrop, show.title, height = 420.dp, sharp = show.fanartUri != null)
+                // El fondo y la carátula siguen a la temporada que miras. TMDB no da fondo por
+                // temporada, así que se usa su carátula por el camino desenfocado de siempre.
+                val seasonPoster = show.seasonPosters[season]?.takeIf { settings.seasonArt }
+                Crossfade(seasonPoster ?: show.backdrop, animationSpec = tween(320), label = "hero") { image ->
+                    Backdrop(image, show.title, height = 420.dp, sharp = seasonPoster == null && show.fanartUri != null)
+                }
                 Column(
                     Modifier.padding(top = statusTop() + 44.dp + if (landscape) 24.dp else 104.dp).padding(horizontal = 16.dp)
                         .then(if (landscape) Modifier.widthIn(max = 640.dp) else Modifier),
                 ) {
-                    // La carátula sigue a la temporada que estás mirando, si la hay y lo quieres.
-                    val seasonPoster = show.seasonPosters[season]?.takeIf { settings.seasonArt }
                     DetailHeader(show.title, seasonPoster ?: show.posterUri, show.art, 104.dp) {
                         Text(show.longMeta(), style = label(12f, 600), color = theme.textSecondary, modifier = Modifier.padding(top = 9.dp))
                         val progressLine = when {
