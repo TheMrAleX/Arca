@@ -30,6 +30,28 @@ data class MetaProgress(
     val done: Boolean = false,
     /** Varias fichas posibles: que elija el usuario. */
     val candidates: List<SearchHit>? = null,
+    /** La serie va numerada de corrido y hay que preguntar cómo tratarla. */
+    val absolute: AbsolutePrompt? = null,
+)
+
+/**
+ * Tus archivos van 1 … 138 y TMDB reparte la serie en temporadas. Todo lo que hace falta para
+ * preguntarlo y, con la respuesta, seguir la descarga sin volver a buscar la ficha.
+ */
+data class AbsolutePrompt(
+    val titleKey: String,
+    val title: String,
+    val tmdbId: Long,
+    val lang: String,
+    /** Lo que dice TMDB. */
+    val seasons: Int,
+    val total: Int,
+    /** Lo que tienes tú. */
+    val yours: Int,
+    val firstNumber: Int,
+    val lastNumber: Int,
+    /** Un ejemplo con tus números: "el 100 es la T4 · E19". */
+    val example: String?,
 )
 
 /**
@@ -37,7 +59,14 @@ data class MetaProgress(
  * falta (carátula vertical, fondo horizontal y un fotograma por cada episodio que TIENES,
  * no de toda la serie). Todo queda en disco y funciona después sin conexión.
  */
-class MetaDownloader(context: Context, private val db: AppDatabase, private val prefs: Prefs, private val scope: CoroutineScope) {
+class MetaDownloader(
+    context: Context,
+    private val db: AppDatabase,
+    private val prefs: Prefs,
+    private val scope: CoroutineScope,
+    /** Para rehacer el catálogo cuando una serie pasa a repartirse en temporadas. */
+    private val rebuildLibrary: suspend () -> Unit = {},
+) {
     private val dir = File(context.filesDir, "meta").apply { mkdirs() }
     private val _state = MutableStateFlow<Map<String, MetaProgress>>(emptyMap())
     val state: StateFlow<Map<String, MetaProgress>> = _state
@@ -168,12 +197,37 @@ class MetaDownloader(context: Context, private val db: AppDatabase, private val 
         val d = api.tv(id, lang)
         val en = if (lang != EN && (d.str("overview") == null)) runCatching { api.tv(id, EN) }.getOrNull() else null
 
-        // Temporadas que tienes; la ficha de cada una trae nombre, sinopsis y fotograma de sus episodios.
-        val have = show.episodes.groupBy { it.season }
+        // ¿Numeración corrida? Tus 1 … 138 contra el reparto en temporadas de TMDB.
+        val counts = d.arr("seasons").map { it.jsonObject }.mapNotNull { sj ->
+            val n = sj.int("season_number") ?: return@mapNotNull null
+            val c = sj.int("episode_count") ?: return@mapNotNull null
+            n to c
+        }
+        val ranges = Absolute.ranges(counts)
+        val have = show.episodes.groupBy({ it.season }, { it.number })
+        val absolute = Absolute.looksAbsolute(have, ranges)
+        val choice = if (absolute) prefs.settings.value.absoluteFor(show.titleKey) else null
+        if (absolute && choice == null) {
+            set(key, absolutePrompt(show, d.str("name") ?: show.title, id, lang, ranges))
+            return
+        }
+
+        // Dónde está en TMDB cada episodio tuyo y con qué claves se guarda lo que traiga.
+        data class Target(val season: Int, val number: Int, val keys: List<String>)
+        val targets = show.episodes.mapNotNull { e ->
+            if (!absolute) Target(e.season, e.number, listOf(show.episodeKey(e.season, e.number)))
+            else Absolute.map(e.number, ranges)?.let { (s, n) ->
+                // Con las dos numeraciones: cambiar de modo luego no obliga a bajar nada otra vez.
+                Target(s, n, listOf(show.episodeKey(e.season, e.number), show.episodeKey(s, n)).distinct())
+            }
+        }
+
+        // La ficha de cada temporada trae nombre, sinopsis y fotograma de sus episodios.
+        val need = targets.map { it.season }.distinct().sorted()
         val seasons = HashMap<Int, JsonObject>()
         val seasonsEn = HashMap<Int, JsonObject>()
-        for ((i, s) in have.keys.sorted().withIndex()) {
-            set(key, MetaProgress(running = true, text = "Leyendo la temporada $s…", fraction = 0.05f + 0.15f * i / have.size))
+        for ((i, s) in need.withIndex()) {
+            set(key, MetaProgress(running = true, text = "Leyendo la temporada $s…", fraction = 0.05f + 0.15f * i / need.size))
             val sj = api.season(id, s, lang) ?: continue
             seasons[s] = sj
             val needsEn = lang != EN && sj.arr("episodes").map { it.jsonObject }.any { isGeneric(it.str("name")) || it.str("overview") == null }
@@ -187,21 +241,21 @@ class MetaDownloader(context: Context, private val db: AppDatabase, private val 
         val backdrop = d.str("backdrop_path")?.let { Img(it, "w1280", File(dir, "tv${id}_backdrop.jpg")) }
         listOfNotNull(poster, backdrop).forEach { imgs += it }
         val epRows = ArrayList<MetaEntity>()
-        for ((s, eps) in have) {
-            val list = seasons[s]?.arr("episodes")?.map { it.jsonObject } ?: continue
-            val listEn = seasonsEn[s]?.arr("episodes")?.map { it.jsonObject }.orEmpty()
-            for (e in eps) {
-                val j = list.firstOrNull { it.int("episode_number") == e.number } ?: continue
-                val je = listEn.firstOrNull { it.int("episode_number") == e.number }
-                val still = j.str("still_path")?.let { Img(it, "w500", File(dir, "tv${id}_s${s}e${e.number}.jpg")) }
-                still?.let { imgs += it }
-                val name = j.str("name")?.takeIf { !isGeneric(it) } ?: je?.str("name")?.takeIf { !isGeneric(it) } ?: j.str("name")
-                epRows += MetaEntity(
-                    key = show.episodeKey(s, e.number), tmdbId = j.long("id"), lang = lang,
-                    title = name, overview = j.str("overview") ?: je?.str("overview"),
-                    stillPath = still?.file?.absolutePath, year = j.str("air_date").year(), runtimeMin = j.int("runtime"),
-                )
-            }
+        var matched = 0
+        for (t in targets) {
+            val list = seasons[t.season]?.arr("episodes")?.map { it.jsonObject } ?: continue
+            val listEn = seasonsEn[t.season]?.arr("episodes")?.map { it.jsonObject }.orEmpty()
+            val j = list.firstOrNull { it.int("episode_number") == t.number } ?: continue
+            val je = listEn.firstOrNull { it.int("episode_number") == t.number }
+            val still = j.str("still_path")?.let { Img(it, "w500", File(dir, "tv${id}_s${t.season}e${t.number}.jpg")) }
+            still?.let { imgs += it }
+            val name = j.str("name")?.takeIf { !isGeneric(it) } ?: je?.str("name")?.takeIf { !isGeneric(it) } ?: j.str("name")
+            matched++
+            for (k in t.keys) epRows += MetaEntity(
+                key = k, tmdbId = j.long("id"), lang = lang,
+                title = name, overview = j.str("overview") ?: je?.str("overview"),
+                stillPath = still?.file?.absolutePath, year = j.str("air_date").year(), runtimeMin = j.int("runtime"),
+            )
         }
         var done = 0
         val ok = HashSet<File>()
@@ -218,9 +272,12 @@ class MetaDownloader(context: Context, private val db: AppDatabase, private val 
             posterPath = okPath(poster), backdropPath = okPath(backdrop), genres = genres,
             year = d.str("first_air_date").year(),
             yearEnd = d.str("last_air_date").year()?.takeIf { d.str("status") in setOf("Ended", "Canceled") },
+            seasonCounts = Absolute.encodeCounts(counts).ifBlank { null },
         )
         db.meta().upsertAll(listOf(tvRow) + epRows.map { r -> r.copy(stillPath = r.stillPath?.takeIf { p -> ok.any { it.absolutePath == p } }) })
-        val missing = show.episodes.size - epRows.size
+        // Si va a repartirse en temporadas, el catálogo hay que rehacerlo con la nueva numeración.
+        if (choice == true) rebuildLibrary()
+        val missing = show.episodes.size - matched
         set(key, MetaProgress(done = true, text = if (missing > 0) "Listo. $missing episodios no están en TMDB con esa numeración." else "Listo"))
     }
 
@@ -279,6 +336,21 @@ class MetaDownloader(context: Context, private val db: AppDatabase, private val 
             ),
         )
         set(key, MetaProgress(done = true, text = "Listo"))
+    }
+
+    /** Lo que hace falta para preguntar cómo tratar una serie numerada de corrido. */
+    private fun absolutePrompt(show: Show, title: String, id: Long, lang: String, ranges: List<SeasonRange>): MetaProgress {
+        val numbers = show.episodes.map { it.number }.sorted()
+        val sample = numbers[numbers.size / 2]
+        val where = Absolute.map(sample, ranges)
+        return MetaProgress(
+            absolute = AbsolutePrompt(
+                titleKey = show.titleKey, title = title, tmdbId = id, lang = lang,
+                seasons = ranges.size, total = Absolute.total(ranges), yours = show.episodes.size,
+                firstNumber = numbers.first(), lastNumber = numbers.last(),
+                example = where?.let { (s, e) -> "el $sample es la T$s · E%02d".format(e) },
+            ),
+        )
     }
 
     /** "Episodio 5", "Episode 5": TMDB lo pone cuando no hay traducción. */

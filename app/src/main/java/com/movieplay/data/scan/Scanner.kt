@@ -13,6 +13,7 @@ import com.movieplay.data.db.FileStatus
 import com.movieplay.data.db.FolderEntity
 import com.movieplay.data.db.MovieEntity
 import com.movieplay.data.db.ShowEntity
+import com.movieplay.data.meta.Absolute
 import com.movieplay.data.parse.CompactReading
 import com.movieplay.data.parse.FolderKind
 import com.movieplay.data.parse.NameParser
@@ -463,6 +464,7 @@ class Scanner(
 
     /** Reconstruye películas, series y episodios a partir de los archivos identificados. */
     suspend fun rebuildLibrary() = withContext(Dispatchers.IO) {
+        val settings = prefs.settings.value
         val folders = db.folders().allNow().associateBy { it.id }
         val files = folders.keys.flatMap { db.files().inFolder(it) }
             .filter { it.status == FileStatus.IDENTIFIED && !it.hidden }
@@ -505,10 +507,19 @@ class Scanner(
                 val showId = if (existing == null) db.library().insertShow(show) else {
                     db.library().updateShow(show); existing.id
                 }
+                // Serie numerada de corrido que has mandado repartir en temporadas (Ajustes o su aviso).
+                val ranges = Absolute.ranges(Absolute.decodeCounts(db.meta().get("tv:$key")?.seasonCounts))
+                val auto = eps.filter { it.manualKind == null }
+                val renumber = settings.absoluteFor(key) == true && ranges.isNotEmpty() &&
+                    Absolute.looksAbsolute(auto.groupBy({ effectiveSeason(it)!! }, { effectiveEpisode(it)!! }), ranges)
                 for (f in eps) {
+                    val season = effectiveSeason(f)!!
+                    val number = effectiveEpisode(f)!!
+                    // Lo corregido a mano se queda donde lo dejaste.
+                    val at = if (renumber && f.manualKind == null) Absolute.map(number, ranges) else null
                     episodes += EpisodeEntity(
-                        id = f.id, showId = showId, season = effectiveSeason(f)!!, number = effectiveEpisode(f)!!,
-                        numberEnd = if (f.manualEpisode != null) null else f.guessEpisodeEnd,
+                        id = f.id, showId = showId, season = at?.first ?: season, number = at?.second ?: number,
+                        numberEnd = if (f.manualEpisode != null || at != null) null else f.guessEpisodeEnd,
                         title = f.guessEpisodeTitle, addedAt = f.addedAt,
                     )
                 }

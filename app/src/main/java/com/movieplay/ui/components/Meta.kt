@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.movieplay.data.AbsoluteMode
+import com.movieplay.data.meta.AbsolutePrompt
 import com.movieplay.data.meta.MetaDownloader
 import com.movieplay.data.meta.MetaProgress
 import com.movieplay.data.meta.SearchHit
@@ -109,6 +111,18 @@ fun rememberMetaFlow(key: String, title: String, download: (lang: String, tmdbId
             afterLang(lang)
         }
     }
+    // Serie numerada de corrido: antes de seguir hay que saber cómo tratarla.
+    progress?.absolute?.let { prompt ->
+        AbsoluteSheet(prompt, onDismiss = { c.meta.dismiss(key) }) { renumber, always ->
+            c.meta.dismiss(key)
+            scope.launch {
+                if (always) c.prefs.setAbsoluteMode(if (renumber) AbsoluteMode.RENUMBER else AbsoluteMode.DATA)
+                else c.prefs.setAbsoluteShow(prompt.titleKey, renumber)
+                c.prefs.settings.first { it.absoluteFor(prompt.titleKey) == renumber }
+                download(prompt.lang, prompt.tmdbId, null)
+            }
+        }
+    }
     val candidates = progress?.candidates
     if (manual || candidates != null) {
         CandidatesSheet(
@@ -141,6 +155,7 @@ fun rememberMetaFlow(key: String, title: String, download: (lang: String, tmdbId
 fun MetaStatusCard(flow: MetaFlow, modifier: Modifier = Modifier) {
     val p = flow.progress ?: return
     if (p.candidates != null && p.error == null) return
+    if (p.absolute != null && p.error == null) return
     val c = AppTheme.colors
     LaunchedEffect(p.done) { if (p.done) { delay(3_000); flow.dismiss() } }
     val shape = RoundedCornerShape(14.dp)
@@ -179,6 +194,73 @@ fun MetaStatusCard(flow: MetaFlow, modifier: Modifier = Modifier) {
         if (p.running) {
             Spacer(Modifier.height(10.dp))
             ProgressLine(p.fraction, height = 4.dp, track = Color.White.copy(alpha = 0.14f), color = c.accent)
+        }
+    }
+}
+
+/**
+ * Tus archivos van numerados de corrido y TMDB reparte la serie en temporadas: se pregunta si
+ * solo quieres los datos (la lista se queda como está) o repartir también la biblioteca.
+ */
+@Composable
+fun AbsoluteSheet(prompt: AbsolutePrompt, onDismiss: () -> Unit, onPick: (renumber: Boolean, always: Boolean) -> Unit) {
+    var renumber by remember { mutableStateOf(false) }
+    var always by remember { mutableStateOf(false) }
+    val c = AppTheme.colors
+    AppSheet(onDismiss) {
+        SheetContent("Esta serie va numerada de corrido") {
+            Text(
+                "Tienes ${prompt.yours} episodios del ${prompt.firstNumber} al ${prompt.lastNumber}. En TMDB, " +
+                    "«${prompt.title}» son ${prompt.seasons} temporadas y ${prompt.total} episodios" +
+                    (prompt.example?.let { ": $it" } ?: "."),
+                style = label(12.5f, 500).copy(lineHeight = 18.sp), color = c.textMuted,
+            )
+            Spacer(Modifier.height(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AbsoluteOption(
+                    "Solo los datos",
+                    "La lista se queda como está (${prompt.firstNumber} … ${prompt.lastNumber}) y bajo el nombre y la foto de cada episodio.",
+                    !renumber,
+                ) { renumber = false }
+                AbsoluteOption(
+                    "Renumerar la biblioteca",
+                    "Los reparto en sus temporadas (T1 … T${prompt.seasons}), como en TMDB.",
+                    renumber,
+                ) { renumber = true }
+            }
+            Row(
+                Modifier.padding(top = 14.dp).clip(RoundedCornerShape(8.dp)).onClick { always = !always }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CheckBox(always)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("Recordarlo para las demás series", style = label(13f, 700), color = c.textPrimary)
+                    Text("No vuelvo a preguntar. Se cambia en Ajustes.", style = label(11f, 500), color = c.textFaint)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            PrimaryPill("Aplicar", { onPick(renumber, always) }, Modifier.fillMaxWidth(), icon = AppIcons.Check, height = 50.dp)
+        }
+    }
+}
+
+@Composable
+private fun AbsoluteOption(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    val shape = RoundedCornerShape(13.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape)
+            .background(if (selected) c.accent.copy(alpha = 0.12f) else c.surface)
+            .border(1.dp, if (selected) c.accent else Color.White.copy(alpha = 0.09f), shape)
+            .onClick(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioDot(selected)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = label(14f, 700), color = if (selected) c.textHi else c.textPrimary)
+            Text(subtitle, style = label(11.5f, 500).copy(lineHeight = 16.sp), color = c.textMuted, modifier = Modifier.padding(top = 3.dp))
         }
     }
 }

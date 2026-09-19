@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movieplay.BuildConfig
+import com.movieplay.data.AbsoluteMode
 import com.movieplay.data.DecoderMode
 import com.movieplay.data.SubtitleSize
 import com.movieplay.data.db.ProfileEntity
@@ -79,7 +80,7 @@ import kotlinx.coroutines.withContext
 
 private val LanguageChoices = listOf("es", "en", "fr", "de", "it", "pt", "ca", "ja", "ko")
 
-private enum class SettingsSheet { NONE, DECODER, LANGUAGE, CACHE, SUBSIZE, SKIP, TMDB_KEY, META_LANG, META_CLEAR }
+private enum class SettingsSheet { NONE, DECODER, LANGUAGE, CACHE, SUBSIZE, SKIP, TMDB_KEY, META_LANG, META_CLEAR, ABSOLUTE }
 
 @Composable
 fun SettingsScreen(nav: Nav) {
@@ -140,6 +141,11 @@ fun SettingsScreen(nav: Nav) {
                 )
                 SettingsRow("Idioma de los datos", value = com.movieplay.ui.components.metaLangName(s.metaLang), onClick = { sheet = SettingsSheet.META_LANG })
                 SettingsRow(
+                    "Series numeradas de corrido", value = absoluteModeLabel(s.absoluteMode),
+                    subtitle = "Anime y demás: tus archivos van 1 … 138 y TMDB los reparte en temporadas",
+                    onClick = { sheet = SettingsSheet.ABSOLUTE },
+                )
+                SettingsRow(
                     "Borrar datos descargados", value = if (metaSize >= 0) Fmt.size(metaSize) else "…",
                     onClick = { sheet = SettingsSheet.META_CLEAR },
                 )
@@ -176,6 +182,19 @@ fun SettingsScreen(nav: Nav) {
             ),
             s.decoder.ordinal, { sheet = SettingsSheet.NONE },
         ) { i -> scope.launch { c.prefs.setDecoder(DecoderMode.entries[i]) }; sheet = SettingsSheet.NONE }
+        SettingsSheet.ABSOLUTE -> ChoiceSheet(
+            "Series numeradas de corrido",
+            listOf(
+                "Preguntar cada vez" to "Cuando encuentre una, te enseño lo que dice TMDB y eliges.",
+                "Solo los datos" to "La lista se queda como está y bajo el nombre y la foto de cada episodio de su temporada real.",
+                "Renumerar la biblioteca" to "Reparto los episodios en sus temporadas, como en TMDB.",
+            ),
+            s.absoluteMode.ordinal, { sheet = SettingsSheet.NONE },
+        ) { i ->
+            // Lo de aquí manda: se olvidan las respuestas dadas serie a serie y se rehace el catálogo.
+            scope.launch { c.prefs.setAbsoluteMode(AbsoluteMode.entries[i]); c.scanner.rebuildLibrary() }
+            sheet = SettingsSheet.NONE
+        }
         SettingsSheet.SUBSIZE -> ChoiceSheet(
             "Tamaño de los subtítulos", SubtitleSize.entries.map { it.label to null }, s.subtitleSize.ordinal, { sheet = SettingsSheet.NONE },
         ) { i -> scope.launch { c.prefs.setSubtitleSize(SubtitleSize.entries[i]) }; sheet = SettingsSheet.NONE }
@@ -229,6 +248,12 @@ fun SettingsScreen(nav: Nav) {
             }
         }
     }
+}
+
+fun absoluteModeLabel(mode: AbsoluteMode): String = when (mode) {
+    AbsoluteMode.ASK -> "Preguntar"
+    AbsoluteMode.DATA -> "Solo los datos"
+    AbsoluteMode.RENUMBER -> "Renumerar"
 }
 
 fun languagesLabel(langs: List<String>): String {

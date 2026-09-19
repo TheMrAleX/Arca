@@ -21,6 +21,9 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 
 enum class DecoderMode { HARDWARE, SOFTWARE }
 
+/** Qué hacer con las series numeradas de corrido (1 … 138) que TMDB reparte en temporadas. */
+enum class AbsoluteMode { ASK, DATA, RENUMBER }
+
 enum class SubtitleSize(val label: String, val scale: Float) { S("S", 0.8f), M("M", 1f), L("L", 1.3f) }
 
 data class Settings(
@@ -33,6 +36,10 @@ data class Settings(
     val spoilerFree: Boolean = false,
     /** Series que lo llevan puesto o quitado a mano (por `titleKey`); el resto sigue a [spoilerFree]. */
     val spoilerShows: Map<String, Boolean> = emptyMap(),
+    /** Qué hacer, en general, con las series numeradas de corrido. */
+    val absoluteMode: AbsoluteMode = AbsoluteMode.ASK,
+    /** Lo contestado para cada serie (`titleKey` → renumerar); manda sobre [absoluteMode]. */
+    val absoluteShows: Map<String, Boolean> = emptyMap(),
     val decoder: DecoderMode = DecoderMode.HARDWARE,
     /** Códigos ISO 639-1 por orden de preferencia. */
     val languages: List<String> = listOf("es", "en"),
@@ -46,11 +53,32 @@ data class Settings(
     val loaded: Boolean = false,
 ) {
     val spoiler: SpoilerRules get() = SpoilerRules(spoilerFree, spoilerShows)
+
+    /**
+     * Cómo tratar una serie numerada de corrido: true = renumerarla en temporadas,
+     * false = dejar tu lista y usar el reparto solo para los datos, null = hay que preguntar.
+     */
+    fun absoluteFor(titleKey: String): Boolean? = absoluteShows[titleKey] ?: when (absoluteMode) {
+        AbsoluteMode.ASK -> null
+        AbsoluteMode.DATA -> false
+        AbsoluteMode.RENUMBER -> true
+    }
 }
 
 /** Qué series esconden lo que aún no has visto: el ajuste general y lo cambiado serie a serie. */
 data class SpoilerRules(val all: Boolean = false, val byShow: Map<String, Boolean> = emptyMap()) {
     fun on(titleKey: String): Boolean = byShow[titleKey] ?: all
+}
+
+/** Los conjuntos de series marcadas se guardan como "1:clave" (sí) y "0:clave" (no). */
+private fun decodeFlags(set: Set<String>?): Map<String, Boolean> = set.orEmpty().mapNotNull { entry ->
+    val key = entry.substringAfter(':', "")
+    key.takeIf { it.isNotBlank() && (entry.startsWith("1:") || entry.startsWith("0:")) }?.to(entry.startsWith("1:"))
+}.toMap()
+
+private fun withFlag(set: Set<String>?, key: String, v: Boolean?): Set<String> {
+    val rest = set.orEmpty().filterNot { it.substringAfter(':', "") == key }.toSet()
+    return if (v == null) rest else rest + "${if (v) "1" else "0"}:$key"
 }
 
 class Prefs(private val context: Context, scope: CoroutineScope) {
@@ -63,6 +91,8 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
         val spoilerFree = booleanPreferencesKey("spoiler_free")
         // "1:titleKey" = puesto a mano en esa serie; "0:titleKey" = quitado a mano.
         val spoilerShows = stringSetPreferencesKey("spoiler_shows")
+        val absoluteMode = stringPreferencesKey("absolute_mode")
+        val absoluteShows = stringSetPreferencesKey("absolute_shows")
         val decoder = stringPreferencesKey("decoder")
         val languages = stringPreferencesKey("languages")
         val subtitleSize = stringPreferencesKey("subtitle_size")
@@ -80,10 +110,9 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
             resume = p[K.resume] ?: true,
             autoNext = p[K.autoNext] ?: true,
             spoilerFree = p[K.spoilerFree] ?: false,
-            spoilerShows = p[K.spoilerShows].orEmpty().mapNotNull { entry ->
-                val key = entry.substringAfter(':', "")
-                key.takeIf { it.isNotBlank() && (entry.startsWith("1:") || entry.startsWith("0:")) }?.to(entry.startsWith("1:"))
-            }.toMap(),
+            spoilerShows = decodeFlags(p[K.spoilerShows]),
+            absoluteMode = p[K.absoluteMode]?.let { runCatching { AbsoluteMode.valueOf(it) }.getOrNull() } ?: AbsoluteMode.ASK,
+            absoluteShows = decodeFlags(p[K.absoluteShows]),
             decoder = p[K.decoder]?.let { runCatching { DecoderMode.valueOf(it) }.getOrNull() } ?: DecoderMode.HARDWARE,
             languages = p[K.languages]?.split(',')?.filter { it.isNotBlank() } ?: listOf("es", "en"),
             subtitleSize = p[K.subtitleSize]?.let { runCatching { SubtitleSize.valueOf(it) }.getOrNull() } ?: SubtitleSize.M,
@@ -106,8 +135,18 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
 
     /** [v] a null: esa serie vuelve a seguir el ajuste general. */
     suspend fun setSpoilerShow(titleKey: String, v: Boolean?) = context.dataStore.edit { p ->
-        val rest = p[K.spoilerShows].orEmpty().filterNot { it.substringAfter(':', "") == titleKey }.toSet()
-        p[K.spoilerShows] = if (v == null) rest else rest + "${if (v) "1" else "0"}:$titleKey"
+        p[K.spoilerShows] = withFlag(p[K.spoilerShows], titleKey, v)
+    }
+
+    /** El ajuste general manda: al cambiarlo se olvidan las respuestas dadas serie a serie. */
+    suspend fun setAbsoluteMode(v: AbsoluteMode) = context.dataStore.edit {
+        it[K.absoluteMode] = v.name
+        it.remove(K.absoluteShows)
+    }
+
+    /** Lo contestado para una serie: true = renumerar, false = solo los datos, null = olvidarlo. */
+    suspend fun setAbsoluteShow(titleKey: String, v: Boolean?) = context.dataStore.edit { p ->
+        p[K.absoluteShows] = withFlag(p[K.absoluteShows], titleKey, v)
     }
     suspend fun setDecoder(v: DecoderMode) = context.dataStore.edit { it[K.decoder] = v.name }
     suspend fun setLanguages(v: List<String>) = context.dataStore.edit { it[K.languages] = v.joinToString(",") }

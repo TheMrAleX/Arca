@@ -27,7 +27,7 @@ class AppContainer(context: Context) {
     val probe = MediaProbe(context)
     val scanner = Scanner(context, db, prefs, probe, scope)
     val repo = Repository(context, db, prefs, scanner, probe, scope)
-    val meta = MetaDownloader(context, db, prefs, scope)
+    val meta = MetaDownloader(context, db, prefs, scope, scanner::rebuildLibrary)
 }
 
 class MoviePlayApp : Application(), SingletonImageLoader.Factory {
