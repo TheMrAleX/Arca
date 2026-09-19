@@ -98,10 +98,16 @@ class Nav(private val nav: NavHostController, private val context: android.conte
             TopDest.LIBRARY -> LibraryRoute(libraryTab ?: 0)
             TopDest.SETTINGS -> SettingsRoute
         }
+        // «Ver todo» abre una Biblioteca nueva en esa pestaña: se tira la guardada para que al
+        // salir se guarde esta y no vuelva a aparecer la vieja.
+        if (libraryTab != null) nav.clearBackStack<LibraryRoute>()
         nav.navigate(route) {
             popUpTo(nav.graph.findStartDestination().id) { saveState = libraryTab == null }
             launchSingleTop = true
-            restoreState = libraryTab == null
+            // Inicio es el fondo de la pila y nunca se guarda, así que no hay nada que restaurar.
+            // Además, el popUpTo no inclusivo con saveState le asigna la pila guardada de la
+            // pestaña que se deja; restaurarla llevaba a Biblioteca (o parecía no hacer nada).
+            restoreState = libraryTab == null && d != TopDest.HOME
         }
     }
 

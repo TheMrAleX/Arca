@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -220,7 +221,32 @@ fun PlayerScreen(model: PlayerModel, inPip: Boolean, onBack: () -> Unit, onRotat
 @Composable
 private fun VideoSurface(model: PlayerModel, modifier: Modifier, forceFit: Boolean = false) {
     val ctx = LocalContext.current
-    val typeface = remember { runCatching { ResourcesCompat.getFont(ctx, R.font.manrope) }.getOrNull() }
+    val playerView = remember {
+        PlayerView(ctx).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            useController = false
+            setShutterBackgroundColor(android.graphics.Color.BLACK)
+            setKeepContentOnPlayerReset(true)
+            keepScreenOn = true
+            // El tamaño lo decide Compose; la vista solo rellena lo que le dan.
+            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+            subtitleView?.visibility = android.view.View.GONE
+        }
+    }
+    val subtitleView = remember {
+        val typeface = runCatching { ResourcesCompat.getFont(ctx, R.font.manrope) }.getOrNull()
+        SubtitleView(ctx).apply {
+            setApplyEmbeddedStyles(false)
+            setApplyEmbeddedFontSizes(false)
+            setBottomPaddingFraction(0.07f)
+            setStyle(
+                CaptionStyleCompat(
+                    android.graphics.Color.WHITE, android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT,
+                    CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.argb(230, 0, 0, 0), typeface,
+                ),
+            )
+        }
+    }
     BoxWithConstraints(modifier.clipToBounds(), contentAlignment = Alignment.Center) {
         val a = model.videoAspect.takeIf { it > 0f } ?: (16f / 9f)
         val cw = maxWidth
@@ -234,41 +260,20 @@ private fun VideoSurface(model: PlayerModel, modifier: Modifier, forceFit: Boole
         }
         AndroidView(
             modifier = Modifier.requiredSize(w, h),
-            factory = { c ->
-                PlayerView(c).apply {
-                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                    useController = false
-                    setShutterBackgroundColor(android.graphics.Color.BLACK)
-                    setKeepContentOnPlayerReset(true)
-                    keepScreenOn = true
-                    // El tamaño lo decide Compose; la vista solo rellena lo que le dan.
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
-                    subtitleView?.visibility = android.view.View.GONE
-                }
-            },
-            update = { v -> if (v.player !== model.player) v.player = model.player },
+            factory = { playerView },
             onRelease = { v -> v.player = null },
         )
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { c ->
-                SubtitleView(c).apply {
-                    setApplyEmbeddedStyles(false)
-                    setApplyEmbeddedFontSizes(false)
-                    setBottomPaddingFraction(0.07f)
-                    setStyle(
-                        CaptionStyleCompat(
-                            android.graphics.Color.WHITE, android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT,
-                            CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.argb(230, 0, 0, 0), typeface,
-                        ),
-                    )
-                }
-            },
-            update = { v ->
-                v.setCues(model.cues)
-                v.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * model.subtitleScale)
-            },
-        )
+        AndroidView(modifier = Modifier.fillMaxSize(), factory = { subtitleView })
+    }
+    // Nada de `update` en los AndroidView: al girar, movableContentOf mueve este bloque y
+    // AndroidView deja de volver a llamarlo, así que los subtítulos se quedaban congelados en
+    // la frase del momento del giro. Los efectos sí se mueven con el contenido.
+    LaunchedEffect(playerView) { snapshotFlow { model.player }.collect { playerView.player = it } }
+    LaunchedEffect(subtitleView) {
+        snapshotFlow { model.cues to model.subtitleScale }.collect { (cues, scale) ->
+            subtitleView.setCues(cues)
+            subtitleView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * scale)
+        }
     }
 }
 
