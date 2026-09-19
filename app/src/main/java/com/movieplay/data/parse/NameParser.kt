@@ -84,6 +84,8 @@ object NameParser {
             "proper|repack|extended|internal|limited|unrated|uncut|directors cut|imax|remastered|complete|" +
             "5\\.1|7\\.1|2\\.0|5 1|7 1|2 0"
     private val weakTailRegex = Regex("(?i)(?:[\\s\\-]+)($WEAK)$")
+    /** El trozo es solo una marca ("Latino", "Dual"): no es título de episodio. */
+    private val weakOnlyRegex = Regex("(?i)^($WEAK)$")
 
     /** Para buscar números: todas las marcas, estén donde estén. */
     private val junkRegex = Regex("(?i)(?<![\\p{L}\\p{N}])($STRONG|$WEAK)(?![\\p{L}\\p{N}])")
@@ -280,7 +282,7 @@ object NameParser {
             if (title == null && kind != FolderKind.MOVIES) title = rootName?.let { titleFromDir(it).first }
 
             val epTitle = titleOrNull(norm.substring(ep.end))?.takeIf { t ->
-                t.length >= 2 && t.any { it.isLetter() } && !reOnlyNumber.matches(t)
+                t.length >= 2 && t.any { it.isLetter() } && !reOnlyNumber.matches(t) && !weakOnlyRegex.matches(t)
             }
 
             var conf = ep.confidence
@@ -427,8 +429,8 @@ object NameParser {
 
         val masked = maskJunk(norm)
 
-        reCapCompact.find(masked)?.let { m -> return compact(m, m.groupValues[1], dirSeason, rule, 70, "Cap.") }
-        reSCompact.find(masked)?.let { m -> return compact(m, m.groupValues[1], dirSeason, rule, 62, "S") }
+        reCapCompact.find(masked)?.let { m -> compact(m, m.groupValues[1], dirSeason, rule, 70, "Cap.")?.let { return it } }
+        reSCompact.find(masked)?.let { m -> compact(m, m.groupValues[1], dirSeason, rule, 62, "S")?.let { return it } }
 
         reEpisodeOnly.find(masked)?.let { m ->
             val e = m.groupValues[1].toInt()
@@ -452,7 +454,7 @@ object NameParser {
         }
 
         reBareCompact.find(masked)?.let { m ->
-            return compact(m, m.groupValues[1] + m.groupValues[2], dirSeason, rule, 55, "")
+            compact(m, m.groupValues[1] + m.groupValues[2], dirSeason, rule, 55, "")?.let { return it }
         }
 
         reDashNumber.find(masked)?.let { m ->
@@ -463,6 +465,11 @@ object NameParser {
         return null
     }
 
+    /**
+     * Lee un número compacto ("101" = T1·E01 o T10·E1). Devuelve null si ninguna de las dos
+     * lecturas se sostiene —"100" sería T1·E00 o T10·E0, y el episodio 0 no existe—: entonces
+     * el número es lo que parece, el episodio 100 de una numeración corrida.
+     */
     private fun compact(
         m: MatchResult,
         digits: String,
@@ -470,9 +477,10 @@ object NameParser {
         rule: CompactReading?,
         baseConfidence: Int,
         prefix: String,
-    ): EpMatch {
+    ): EpMatch? {
         val n = digits.toInt()
         val token = prefix + digits
+        if (n % 100 == 0) return null
         if (digits.length == 4) {
             // 1010 = T10·E10: única lectura razonable.
             return EpMatch(m.range.first, m.range.last + 1, n / 100, n % 100, null, maxOf(baseConfidence, 85), compactToken = token, compactNumber = n)
@@ -515,6 +523,99 @@ object NameParser {
             seasonsSse < seasonsSee -> CompactReading.SSE
             // Empate (S101..S104 vale como T1 o T10): diez temporadas o más es raro.
             else -> CompactReading.SEE
+        }
+    }
+
+    /** ¿El texto es solo un número? ("70", "112"). */
+    fun looksNumeric(s: String): Boolean = reOnlyNumber.matches(s.trim())
+
+    /**
+     * Número suelto de un nombre que no dice nada más: "70.mp4", "InuYasha - 100 Latino.mp4",
+     * "100 - El pozo.mkv". Null si el nombre ya trae temporada y episodio (S01E02, 1x02,
+     * Cap.102) o si no hay un número claro. Sirve para leer una carpeta entera de golpe.
+     */
+    fun plainNumber(fileName: String): Int? {
+        val norm = normalizeSeparators(baseName(fileName))
+        if (reSxxEyy.containsMatchIn(norm) || reNxNN.containsMatchIn(norm) ||
+            reSpaced.containsMatchIn(norm) || reTemporadaCap.containsMatchIn(norm)
+        ) return null
+        val masked = maskJunk(norm).trim()
+        if (reCapCompact.containsMatchIn(masked) || reSCompact.containsMatchIn(masked)) return null
+        val digits = reOnlyNumber.find(masked)?.groupValues?.get(1)
+            ?: reDashNumber.find(masked)?.groupValues?.get(1)
+            ?: reLeadingNumber.matchEntire(masked)?.groupValues?.get(1)
+            ?: return null
+        return digits.toIntOrNull()?.takeIf { it in 1..999 }
+    }
+
+    /** El nombre es solo un número: "70.mp4". */
+    fun isOnlyNumber(fileName: String): Boolean = looksNumeric(normalizeSeparators(baseName(fileName)))
+
+    /**
+     * ¿Los números sueltos de una carpeta son la numeración corrida de una serie (estilo anime,
+     * 70 … 138)? Lo son si hay tres o más, casi no se repiten y van seguidos, con huecos cortos.
+     */
+    fun isPlainNumbering(numbers: List<Int>): Boolean {
+        val distinct = numbers.filter { it in 1..999 }.distinct().sorted()
+        if (distinct.size < 3) return false
+        if (distinct.size * 4 < numbers.size * 3) return false
+        return distinct.last() - distinct.first() + 1 <= distinct.size * 2
+    }
+
+    /** Confianza con la que se dan por buenos los episodios releídos de una carpeta numerada. */
+    private const val PLAIN_CONFIDENCE = 86
+
+    /**
+     * Número que se puede releer como episodio de una numeración corrida. Solo de archivos que
+     * el nombre no supo colocar, o que únicamente encajaban como número compacto: lo que ya
+     * está reconocido con confianza (S01E02, 1x02, Cap.102) no se toca.
+     */
+    private fun reinterpretable(name: String, p: ParseResult, sure: Int): Int? {
+        val bareCompact = p.compactNumber != null && p.compactToken == p.compactNumber.toString()
+        val open = when (p.kind) {
+            // Un año por medio ("1 Rocky (1976)") es señal de película, no de capítulo numerado.
+            ParsedKind.UNKNOWN -> p.yearHint == null
+            ParsedKind.EPISODE -> p.confidence < sure || bareCompact
+            // Como película solo si el archivo es un número pelado ("70.mp4") y no hay año por medio.
+            ParsedKind.MOVIE -> p.year == null && p.yearHint == null && isOnlyNumber(name)
+            ParsedKind.IGNORED -> false
+        }
+        return if (open) plainNumber(name) else null
+    }
+
+    /**
+     * Relee de una vez una carpeta numerada de corrido (estilo anime: "70.mp4" … "138.mp4",
+     * "InuYasha - 100 Latino.mp4"): mirando los números de todos sus archivos se ve que son
+     * episodios seguidos y no temporada+episodio compactos (el 100 no es T1·E00).
+     *
+     * @param files nombre y lectura de cada archivo de una misma carpeta, en orden.
+     * @param dirName carpeta que los contiene (da el título y, si es de temporada, la temporada).
+     * @param fallbackTitle título de reserva (la carpeta vigilada) si nadie más lo dice.
+     * @param sure confianza a partir de la cual un archivo ya se considera bien reconocido.
+     * @return por posición en [files], la lectura corregida. Vacío si la carpeta no va así.
+     */
+    fun plainNumberingFixes(
+        files: List<Pair<String, ParseResult>>,
+        dirName: String?,
+        fallbackTitle: String,
+        sure: Int = 80,
+    ): Map<Int, ParseResult> {
+        val candidates = files.withIndex().mapNotNull { (i, f) ->
+            reinterpretable(f.first, f.second, sure)?.let { i to it }
+        }
+        if (!isPlainNumbering(candidates.map { it.second })) return emptyMap()
+        val season = dirName?.let { seasonFromDir(it) }
+        // Título: el que traen los archivos que lo dicen ("InuYasha - 100"); si no, el de la carpeta.
+        val titles = candidates.mapNotNull { files[it.first].second.title }.filterNot { looksNumeric(it) }
+        val title = titles.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+            ?: titleFromDir(dirName ?: fallbackTitle).first
+        if (title.isBlank() || looksNumeric(title)) return emptyMap()
+        return candidates.associate { (i, n) ->
+            i to files[i].second.copy(
+                kind = ParsedKind.EPISODE, title = title, season = season ?: 1, episode = n, episodeEnd = null,
+                confidence = PLAIN_CONFIDENCE, reason = null, compactToken = null, compactNumber = null,
+                altSeason = null, altEpisode = null, rawEpisode = n, seasonFromFolder = season != null,
+            )
         }
     }
 

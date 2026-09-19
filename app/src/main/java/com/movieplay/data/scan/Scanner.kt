@@ -225,6 +225,20 @@ class Scanner(
             }
         }
 
+        // 2.5. Carpeta numerada de corrido (estilo anime): "70.mp4", "InuYasha - 100 Latino.mp4".
+        // Se decide con la carpeta entera: si sus números van seguidos, son episodios de verdad
+        // y no temporada+episodio compactos (el 100 no es T1·E00, es el episodio 100).
+        if (folder.kind != FolderKind.MOVIES) for ((_, items) in parsed.withIndex().groupBy { it.value.first.parentDocId }) {
+            val dirName = items.first().value.first.dirs.lastOrNull()
+            val fixes = NameParser.plainNumberingFixes(
+                items.map { it.value.first.doc.name to it.value.second }, dirName, rootName, CONFIDENCE_THRESHOLD,
+            )
+            for ((i, fixed) in fixes) {
+                val at = items[i].index
+                parsed[at] = parsed[at].first to fixed
+            }
+        }
+
         // 3. Numeración seguida entre temporadas: la carpeta 2 empieza en el 31 porque la 1 acaba en el 30.
         val refs = parsed.mapNotNull { (_, p) ->
             if (p.kind == ParsedKind.EPISODE && p.title != null && p.season != null && p.episode != null)

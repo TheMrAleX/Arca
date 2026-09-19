@@ -219,6 +219,103 @@ class NameParserTest {
         assertTrue(!s.seasonFromFolder)
     }
 
+    @Test fun plainNumbersOfAnimeFolder() {
+        // Carpeta con los capítulos numerados de corrido, con y sin nombre delante.
+        assertEquals(70, NameParser.plainNumber("70.mp4"))
+        assertEquals(112, NameParser.plainNumber("112.mp4"))
+        assertEquals(100, NameParser.plainNumber("InuYasha - 100 Latino.mp4"))
+        assertEquals(98, NameParser.plainNumber("InuYasha - 98 Latino.mp4"))
+        assertEquals(7, NameParser.plainNumber("07 - El invitado.mkv"))
+        // Lo que ya se reconoce bien no se toca.
+        assertNull(NameParser.plainNumber("Serie.S01E02.mkv"))
+        assertNull(NameParser.plainNumber("La casa 1x02.avi"))
+        assertNull(NameParser.plainNumber("La Serie [HDTV 720p][Cap.102].mkv"))
+        assertNull(NameParser.plainNumber("Serie Temporada 1 Capitulo 2.mkv"))
+        assertNull(NameParser.plainNumber("Interestelar (2014) 1080p.mkv"))
+    }
+
+    @Test fun plainNumberingNeedsAConsecutiveRun() {
+        assertTrue(NameParser.isPlainNumbering((70..126).toList() + (133..138).toList()))
+        assertTrue(NameParser.isPlainNumbering(listOf(1, 2, 3, 4, 5)))
+        assertTrue(!NameParser.isPlainNumbering(listOf(3, 7)))
+        assertTrue(!NameParser.isPlainNumbering(listOf(1, 50, 200)))
+        assertTrue(!NameParser.isPlainNumbering(listOf(2, 2, 2, 3)))
+    }
+
+    @Test fun hundredIsNotEpisodeZero() {
+        // "100" no puede ser T1·E00 ni T10·E0: es el episodio 100.
+        val dash = ep("InuYasha - 100 Latino.mp4")
+        assertEquals(100, dash.episode)
+        val cap = ep("La Serie [HDTV 720p][Cap.100].mkv")
+        assertEquals(100, cap.episode)
+        // Y los compactos de siempre siguen igual.
+        assertEp(ep("La Serie [HDTV 720p][Cap.102].mkv"), "La Serie", 1, 2, minConf = 70)
+        assertEp(ep("La Serie [HDTV 720p][Cap.110].mkv"), "La Serie", 1, 10, minConf = 70)
+    }
+
+    @Test fun inuyashaFolderIsOneRunOfEpisodes() {
+        // Carpeta real: unos capítulos se llaman solo con su número y otros llevan el nombre delante.
+        val names = ((70..97) + (112..126) + (133..138)).map { "$it.mp4" } +
+            (98..111).map { "InuYasha - $it Latino.mp4" }
+        val parsed = names.map { it to NameParser.parse(it, listOf("InuYasha"), FolderKind.SERIES, "Series") }
+        val fixes = NameParser.plainNumberingFixes(parsed, "InuYasha", "Series")
+        assertEquals(names.size, fixes.size)
+        for ((i, r) in fixes) {
+            assertEquals(ParsedKind.EPISODE, r.kind)
+            assertEquals("InuYasha", r.title)
+            assertEquals(1, r.season)
+            assertEquals(NameParser.plainNumber(names[i]), r.episode)
+            assertTrue("confianza ${r.confidence} en ${names[i]}", r.confidence >= 80)
+        }
+        val byName = fixes.mapKeys { names[it.key] }
+        assertEquals(70, byName["70.mp4"]!!.episode)
+        assertEquals(112, byName["112.mp4"]!!.episode)
+        assertEquals(100, byName["InuYasha - 100 Latino.mp4"]!!.episode)   // antes: T1·E00
+        assertEquals(101, byName["InuYasha - 101 Latino.mp4"]!!.episode)   // antes: T1·E01
+        assertEquals(110, byName["InuYasha - 110 Latino.mp4"]!!.episode)
+        // "Latino" es una marca de idioma, no el título del episodio.
+        assertNull(byName["InuYasha - 100 Latino.mp4"]!!.episodeTitle)
+    }
+
+    @Test fun plainNumberingWinsOverTheCompactReading() {
+        // El escáner primero resuelve los compactos de la carpeta y luego la relee entera:
+        // lo segundo manda, porque 112 aquí es el episodio 112 y no T1·E12.
+        val names = ((70..97) + (112..126)).map { "$it.mp4" } + (98..111).map { "InuYasha - $it Latino.mp4" }
+        val parsed = names.map { it to NameParser.parse(it, listOf("InuYasha"), FolderKind.SERIES, "Series") }.toMutableList()
+        assertEquals(CompactReading.SEE, NameParser.resolveCompactGroup(parsed.mapNotNull { it.second.compactNumber }))
+        for (i in parsed.indices) {
+            val n = parsed[i].second.compactNumber ?: continue
+            parsed[i] = parsed[i].first to parsed[i].second.copy(season = n / 100, episode = n % 100, confidence = 88)
+        }
+        val fixes = NameParser.plainNumberingFixes(parsed, "InuYasha", "Series")
+        assertEquals(names.size, fixes.size)
+        assertEquals(112, fixes[names.indexOf("112.mp4")]!!.episode)
+        assertEquals(105, fixes[names.indexOf("InuYasha - 105 Latino.mp4")]!!.episode)
+    }
+
+    @Test fun plainNumberingLeavesGoodFoldersAlone() {
+        fun fixes(names: List<String>, dirs: List<String>) = NameParser.plainNumberingFixes(
+            names.map { it to NameParser.parse(it, dirs, FolderKind.SERIES, "Series") }, dirs.last(), "Series",
+        )
+        // Nombres completos: no se tocan.
+        assertTrue(fixes((1..10).map { "Astillas de Cristal S02E%02d.mkv".format(it) }, listOf("Astillas de Cristal")).isEmpty())
+        // Compactos con prefijo (S101…): siguen siendo cosa de la regla de carpeta.
+        assertTrue(fixes((1..8).map { "La Serie S10$it.mkv" }, listOf("La Serie")).isEmpty())
+        // Carpeta de temporada con números sueltos: ya se entendía bien.
+        assertTrue(fixes((1..12).map { "%02d.mkv".format(it) }, listOf("Serie", "Temporada 2")).isEmpty())
+        // Cuatro películas numeradas con su año: siguen siendo películas.
+        assertTrue(fixes(listOf("1 Rocky (1976).mkv", "2 Rocky II (1979).mkv", "3 Rocky III (1982).mkv"), listOf("Rocky")).isEmpty())
+    }
+
+    @Test fun plainNumberingInsideASeasonFolder() {
+        // "Temporada 2" con 31..60 sueltos y sin más pistas: episodios de la 2, no compactos.
+        val names = (31..60).map { "$it.mp4" }
+        val parsed = names.map { it to NameParser.parse(it, listOf("Aang", "Temporada 2"), FolderKind.SERIES, "Series") }
+        val fixes = NameParser.plainNumberingFixes(parsed, "Temporada 2", "Series")
+        // Los de dos cifras ya los coloca la carpeta; los de tres (100+) no aparecen aquí.
+        assertTrue(fixes.isEmpty())
+    }
+
     @Test fun numberHintAndDirRule() {
         assertEquals(31, NameParser.numberHint("Aang 31.mkv"))
         assertEquals(7, NameParser.numberHint("cap 7 final temporada.avi"))
