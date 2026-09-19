@@ -95,6 +95,7 @@ object AppIcons {
     val EyeOff = stroke("eye_off", 1.8f, "M4 4l16 16", "M10.2 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4", "M6.6 7.2C4 9 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.4 0 2.7-.4 3.8-.9")
     val Trash = stroke("trash", 1.8f, "M4.5 7h15", "M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2", "M6.5 7l.8 11.6a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9L17.5 7")
     val Edit = stroke("edit", 1.8f, "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z", "M13.5 6.5l4 4")
+    val Image = stroke("image", 1.7f, r(3f, 4.5f, 18f, 15f, 2.6f), "M4 17l4.8-4.8 3.2 3.2 2.6-2.6L20 16.5", c(9f, 9.5f, 1.4f))
 
     // --- reproducción
     val Play = fill("play", "M8 5.5v13l11-6.5z")

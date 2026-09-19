@@ -125,8 +125,9 @@ data class Movie(
         title = m.title ?: title,
         plot = m.overview ?: plot,
         genres = m.genres?.split('|')?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: genres,
-        posterUri = posterUri ?: m.posterPath,
-        fanartUri = fanartUri ?: m.backdropPath,
+        // Lo que hayas elegido a mano manda; si no, tu archivo; si no, lo de TMDB.
+        posterUri = m.posterPick ?: posterUri ?: m.posterPath,
+        fanartUri = m.backdropPick ?: fanartUri ?: m.backdropPath,
         year = year ?: m.year,
         metaLang = m.lang,
     )
@@ -205,9 +206,12 @@ data class Show(
     /** Título y año según tus archivos (para buscar en TMDB sin arrastrar lo ya descargado). */
     val fileTitle: String = "",
     val fileYear: Int? = null,
+    /** Carátula propia de cada temporada, si se descargó. */
+    val seasonPosters: Map<Int, String> = emptyMap(),
 ) {
     val metaKey: String get() = "tv:$titleKey"
     fun episodeKey(season: Int, number: Int) = "ep:$titleKey|$season|$number"
+    fun seasonKey(season: Int) = "season:$titleKey|$season"
 
     val seasons: List<Int> get() = episodes.map { it.season }.distinct().sorted()
     val watchedCount: Int get() = episodes.count { it.watched }
@@ -269,16 +273,18 @@ data class Show(
             val m = meta[episodeKey(e.season, e.number)] ?: return@map e
             e.copy(title = m.title ?: e.title, thumbPath = m.stillPath ?: e.thumbPath, overview = m.overview)
         }
-        if (tv == null) return copy(episodes = eps)
+        val posters = seasons.mapNotNull { s -> meta[seasonKey(s)]?.posterPath?.let { s to it } }.toMap()
+        if (tv == null) return copy(episodes = eps, seasonPosters = posters)
         return copy(
             title = tv.title ?: title,
             plot = tv.overview ?: plot,
             genres = tv.genres?.split('|')?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: genres,
-            posterUri = posterUri ?: tv.posterPath,
-            fanartUri = fanartUri ?: tv.backdropPath,
+            posterUri = tv.posterPick ?: posterUri ?: tv.posterPath,
+            fanartUri = tv.backdropPick ?: fanartUri ?: tv.backdropPath,
             yearStart = yearStart ?: tv.year,
             yearEnd = yearEnd ?: tv.yearEnd,
             episodes = eps,
+            seasonPosters = posters,
             metaLang = tv.lang,
         )
     }

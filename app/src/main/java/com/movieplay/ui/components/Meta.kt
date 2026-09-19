@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,7 +42,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movieplay.data.AbsoluteMode
 import com.movieplay.data.meta.AbsolutePrompt
+import coil3.compose.AsyncImage
+import com.movieplay.data.db.MetaEntity
+import com.movieplay.data.meta.ArtOption
 import com.movieplay.data.meta.MetaDownloader
+import com.movieplay.data.meta.TmdbException
 import com.movieplay.data.meta.MetaProgress
 import com.movieplay.data.meta.SearchHit
 import com.movieplay.ui.LocalContainer
@@ -194,6 +201,147 @@ fun MetaStatusCard(flow: MetaFlow, modifier: Modifier = Modifier) {
         if (p.running) {
             Spacer(Modifier.height(10.dp))
             ProgressLine(p.fraction, height = 4.dp, track = Color.White.copy(alpha = 0.14f), color = c.accent)
+        }
+    }
+}
+
+/**
+ * Las carátulas y fondos que TMDB tiene para esta ficha, como el selector de arte de Kodi.
+ * Lo que elijas manda sobre la imagen de tu carpeta y sobre la que se cogió sola.
+ */
+@Composable
+fun ArtPickerSheet(metaKey: String, isTv: Boolean, onDismiss: () -> Unit) {
+    val c = LocalContainer.current
+    val theme = AppTheme.colors
+    val settings by c.prefs.settings.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf(0) }
+    var row by remember { mutableStateOf<MetaEntity?>(null) }
+    var options by remember { mutableStateOf<Pair<List<ArtOption>, List<ArtOption>>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    // Primero la lista de TMDB y luego, por pestaña, las miniaturas (aquí se pintan desde disco).
+    var ready by remember { mutableStateOf<Map<Int, List<ArtOption>>>(emptyMap()) }
+    LaunchedEffect(metaKey) {
+        val r = c.meta.row(metaKey)
+        row = r
+        val id = r?.tmdbId
+        if (id == null) {
+            error = "Primero baja los datos de esta ficha con el botón de descarga."
+            return@LaunchedEffect
+        }
+        runCatching { c.meta.artOptions(id, isTv, settings.metaLang ?: MetaDownloader.ES) }
+            .onSuccess { options = it }
+            .onFailure { error = (it as? TmdbException)?.userMessage ?: "No he podido pedirle las imágenes a TMDB." }
+    }
+    LaunchedEffect(options, tab) {
+        val all = options ?: return@LaunchedEffect
+        if (ready.containsKey(tab)) return@LaunchedEffect
+        val raw = (if (tab == 1) all.second else all.first).take(if (tab == 1) 18 else 24)
+        runCatching { c.meta.artThumbs(raw, backdrop = tab == 1) }
+            .onSuccess { ready = ready + (tab to it) }
+            .onFailure { error = (it as? TmdbException)?.userMessage ?: "No he podido bajar las miniaturas." }
+    }
+
+    fun apply(path: String?) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            runCatching { c.meta.pickArt(metaKey, isTv, path, backdrop = tab == 1) }
+                .onSuccess { onDismiss() }
+                .onFailure { error = (it as? TmdbException)?.userMessage ?: "No he podido guardar esa imagen." }
+            busy = false
+        }
+    }
+
+    val backdrop = tab == 1
+    val list = ready[tab]
+    val pick = if (backdrop) row?.backdropPick else row?.posterPick
+    AppSheet(onDismiss) {
+        SheetContent("Carátula y fondo") {
+            SegmentedTabs(listOf("Carátula", "Fondo"), tab, { tab = it }, enabled = !busy)
+            Spacer(Modifier.height(14.dp))
+            when {
+                error != null -> Text(error!!, style = label(12.5f, 500).copy(lineHeight = 18.sp), color = theme.resume)
+                list == null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    SpinRing(size = 18.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Pidiendo las imágenes a TMDB…", style = label(12.5f, 600), color = theme.textMuted)
+                }
+                list.isEmpty() -> Text("TMDB no tiene más imágenes de esta ficha.", style = label(12.5f, 500), color = theme.textMuted)
+                else -> {
+                    val cols = if (backdrop) 2 else 3
+                    Column(Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AutoTile(Modifier.weight(1f), backdrop, pick == null) { apply(null) }
+                            repeat(cols - 1) { Spacer(Modifier.weight(1f)) }
+                        }
+                        list.chunked(cols).forEach { chunk ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                chunk.forEach { opt ->
+                                    ArtTile(Modifier.weight(1f), opt, backdrop, isPicked(pick, opt.path)) { apply(opt.path) }
+                                }
+                                repeat(cols - chunk.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** El archivo guardado lleva dentro el nombre de TMDB: así se sabe cuál está puesta. */
+private fun isPicked(pick: String?, path: String): Boolean =
+    pick != null && pick.substringAfterLast('/').contains(path.trim('/').substringBeforeLast('.'))
+
+@Composable
+private fun ArtTile(modifier: Modifier, opt: ArtOption, backdrop: Boolean, selected: Boolean, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier.aspectRatio(if (backdrop) 16f / 9f else 2f / 3f).clip(shape)
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(if (selected) 2.dp else 1.dp, if (selected) c.accent else c.border, shape)
+            .onClick(onClick = onClick),
+    ) {
+        AsyncImage(
+            model = artModel(opt.thumb), contentDescription = null,
+            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+        )
+        Text(
+            opt.lang?.uppercase() ?: "SIN TEXTO", style = label(9f, 800), color = Color(0xFFE4E7EC),
+            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(5.dp))
+                .background(Color(0xFF080A0D).copy(alpha = 0.7f)).padding(horizontal = 5.dp, vertical = 2.dp),
+        )
+        if (selected) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).clip(CircleShape).background(c.accent),
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcons.Check, "Puesta", tint = c.onAccent, modifier = Modifier.size(12.dp)) }
+        }
+    }
+}
+
+/** La opción de siempre: la imagen de tu carpeta o, si no hay, la que TMDB dé por defecto. */
+@Composable
+private fun AutoTile(modifier: Modifier, backdrop: Boolean, selected: Boolean, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier.aspectRatio(if (backdrop) 16f / 9f else 2f / 3f).clip(shape)
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(if (selected) 2.dp else 1.dp, if (selected) c.accent else c.border, shape)
+            .onClick(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(AppIcons.Image, null, tint = if (selected) c.accent else c.textMuted, modifier = Modifier.size(22.dp))
+            Text(
+                "Automática", style = label(11f, 700), color = if (selected) c.textHi else c.textMuted,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
     }
 }

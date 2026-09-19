@@ -57,6 +57,7 @@ import com.movieplay.ui.Nav
 import com.movieplay.ui.isLandscape
 import com.movieplay.ui.components.AppSheet
 import com.movieplay.ui.components.AppSwitch
+import com.movieplay.ui.components.ArtPickerSheet
 import com.movieplay.ui.components.ArtBox
 import com.movieplay.ui.components.Backdrop
 import com.movieplay.ui.components.EmptyState
@@ -157,6 +158,7 @@ fun MovieScreen(nav: Nav, id: Long) {
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf(false) }
+    var art by remember { mutableStateOf(false) }
     if (movie == null) {
         if (lib.loaded) NotFound(nav)
         return
@@ -261,6 +263,7 @@ fun MovieScreen(nav: Nav, id: Long) {
                     })
                     SettingsRow("Información del archivo", icon = AppIcons.Info, onClick = { menu = false; info = true })
                     MetaMenuRows(metaFlow, movie.metaLang) { menu = false }
+                    SettingsRow("Cambiar carátula o fondo", icon = AppIcons.Image, onClick = { menu = false; art = true })
                     SettingsRow("Corregir identificación", icon = AppIcons.Edit, onClick = { menu = false; nav.review(fileId = id) })
                     SettingsRow("Ver la carpeta", icon = AppIcons.Folder, onClick = { menu = false; nav.folder(movie.folderId) })
                     SettingsRow("Ocultar de la biblioteca", icon = AppIcons.EyeOff, subtitle = "El archivo no se toca; solo deja de salir aquí", onClick = {
@@ -270,6 +273,7 @@ fun MovieScreen(nav: Nav, id: Long) {
             }
         }
     }
+    if (art) ArtPickerSheet(movie.metaKey, isTv = false) { art = false }
 }
 
 /** Ficha técnica: lo que un reproductor local debe enseñar y los demás esconden. */
@@ -325,6 +329,7 @@ fun ShowScreen(nav: Nav, id: Long) {
     val settings by c.prefs.settings.collectAsStateWithLifecycle()
     val show = lib.showById[id]
     val scope = rememberCoroutineScope()
+    var art by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var epSheetId by remember { mutableStateOf<Long?>(null) }
     var infoFor by remember { mutableStateOf<Long?>(null) }
@@ -350,7 +355,9 @@ fun ShowScreen(nav: Nav, id: Long) {
                     Modifier.padding(top = statusTop() + 44.dp + if (landscape) 24.dp else 104.dp).padding(horizontal = 16.dp)
                         .then(if (landscape) Modifier.widthIn(max = 640.dp) else Modifier),
                 ) {
-                    DetailHeader(show.title, show.posterUri, show.art, 104.dp) {
+                    // La carátula sigue a la temporada que estás mirando, si la hay y lo quieres.
+                    val seasonPoster = show.seasonPosters[season]?.takeIf { settings.seasonArt }
+                    DetailHeader(show.title, seasonPoster ?: show.posterUri, show.art, 104.dp) {
                         Text(show.longMeta(), style = label(12f, 600), color = theme.textSecondary, modifier = Modifier.padding(top = 9.dp))
                         val progressLine = when {
                             show.finished -> "Vista entera"
@@ -422,6 +429,7 @@ fun ShowScreen(nav: Nav, id: Long) {
                     SettingsRow("Ver la carpeta", icon = AppIcons.Folder, onClick = {
                         menu = false; show.episodes.firstOrNull()?.let { nav.folder(it.folderId) }
                     })
+                    SettingsRow("Cambiar carátula o fondo", icon = AppIcons.Image, onClick = { menu = false; art = true })
                     SettingsRow(
                         "Sin spoilers en esta serie", icon = AppIcons.EyeOff,
                         subtitle = "Esconde foto, título y sinopsis de lo que aún no has visto",
@@ -437,6 +445,7 @@ fun ShowScreen(nav: Nav, id: Long) {
             }
         }
     }
+    if (art) ArtPickerSheet(show.metaKey, isTv = true) { art = false }
     infoFor?.let { fid -> FileInfoSheet(fid, { infoFor = null }, onFix = { infoFor = null; nav.review(fileId = fid) }) }
     show.episodes.firstOrNull { it.id == epSheetId }?.let { e ->
         EpisodeSheet(

@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.intOrNull
 import java.io.File
@@ -26,6 +27,12 @@ data class SearchHit(
     val overview: String?,
     val posterPath: String?,
 )
+
+/**
+ * Una imagen alternativa de la ficha: carátula vertical o fondo horizontal. [thumb] es la
+ * miniatura ya guardada en disco, porque aquí las imágenes se leen de archivos, no de la red.
+ */
+data class ArtOption(val path: String, val lang: String?, val vote: Double, val width: Int, val thumb: String? = null)
 
 /**
  * Cliente mínimo de la API de TMDB (v3). Acepta la clave v3 («api_key») o el token de
@@ -82,6 +89,19 @@ class Tmdb(private val key: String) {
 
     fun movie(id: Long, lang: String): JsonObject = get("/movie/$id", mapOf("language" to lang))
 
+    /**
+     * Todas las carátulas y fondos que tiene la ficha, para poder elegir otro (como en Kodi).
+     * Primero las de tu idioma, luego las mejor valoradas; `null` es la imagen sin texto.
+     */
+    fun images(id: Long, isTv: Boolean, lang: String): Pair<List<ArtOption>, List<ArtOption>> {
+        val short = lang.substringBefore('-')
+        val d = get(if (isTv) "/tv/$id/images" else "/movie/$id/images", mapOf("include_image_language" to "$short,en,null"))
+        fun list(k: String) = d.arr(k).map { it.jsonObject }.mapNotNull { o ->
+            o.str("file_path")?.let { ArtOption(it, o.str("iso_639_1"), o.dbl("vote_average") ?: 0.0, o.int("width") ?: 0) }
+        }.sortedWith(compareByDescending<ArtOption> { it.lang == short }.thenByDescending { it.vote })
+        return list("posters") to list("backdrops")
+    }
+
     /** Descarga una imagen a [dest]. Tamaños: w300 (fotogramas), w500 (carátulas), w1280 (fondos). */
     fun download(path: String, size: String, dest: File): Boolean {
         val c = URL("$IMAGES$size$path").openConnection() as HttpURLConnection
@@ -110,6 +130,7 @@ class Tmdb(private val key: String) {
 fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content?.takeIf { it.isNotBlank() }
 fun JsonObject.long(k: String): Long? = (this[k] as? JsonPrimitive)?.longOrNull
 fun JsonObject.int(k: String): Int? = (this[k] as? JsonPrimitive)?.intOrNull
+fun JsonObject.dbl(k: String): Double? = (this[k] as? JsonPrimitive)?.doubleOrNull
 fun JsonObject.arr(k: String): List<JsonElement> = (this[k] as? JsonArray) ?: emptyList()
 fun JsonObject.obj(k: String): JsonObject? = this[k] as? JsonObject
 fun String?.year(): Int? = this?.take(4)?.toIntOrNull()

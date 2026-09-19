@@ -11,10 +11,15 @@ import com.movieplay.data.parse.NameParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -82,11 +87,11 @@ class MetaDownloader(
         return Tmdb(k)
     }
 
-    fun cacheSize(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0
+    fun cacheSize(): Long = dir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
 
     suspend fun deleteAll() = withContext(Dispatchers.IO) {
         db.meta().deleteAll()
-        dir.listFiles()?.forEach { it.delete() }
+        dir.listFiles()?.forEach { it.deleteRecursively() }
     }
 
     // ------------------------------------------------------------------ elegir ficha
@@ -192,6 +197,8 @@ class MetaDownloader(
             }
             chosen
         }
+        // Lo elegido a mano se conserva mientras sea la misma ficha de TMDB.
+        val kept = db.meta().get(key)?.takeIf { it.tmdbId == id }
         dropOldImages(key, "tv", id)
         set(key, MetaProgress(running = true, text = "Descargando la ficha…", fraction = 0.05f))
         val d = api.tv(id, lang)
@@ -226,10 +233,12 @@ class MetaDownloader(
         val need = targets.map { it.season }.distinct().sorted()
         val seasons = HashMap<Int, JsonObject>()
         val seasonsEn = HashMap<Int, JsonObject>()
+        val seasonArt = HashMap<Int, String>()
         for ((i, s) in need.withIndex()) {
             set(key, MetaProgress(running = true, text = "Leyendo la temporada $s…", fraction = 0.05f + 0.15f * i / need.size))
             val sj = api.season(id, s, lang) ?: continue
             seasons[s] = sj
+            sj.str("poster_path")?.let { seasonArt[s] = it }
             val needsEn = lang != EN && sj.arr("episodes").map { it.jsonObject }.any { isGeneric(it.str("name")) || it.str("overview") == null }
             if (needsEn) api.season(id, s, EN)?.let { seasonsEn[s] = it }
         }
@@ -240,6 +249,9 @@ class MetaDownloader(
         val poster = d.str("poster_path")?.let { Img(it, "w500", File(dir, "tv${id}_poster.jpg")) }
         val backdrop = d.str("backdrop_path")?.let { Img(it, "w1280", File(dir, "tv${id}_backdrop.jpg")) }
         listOfNotNull(poster, backdrop).forEach { imgs += it }
+        // Cada temporada tiene su propia carátula: la ficha la usa al cambiar de temporada.
+        val seasonImgs = seasonArt.mapValues { (s, path) -> Img(path, "w500", File(dir, "tv${id}_s${s}_poster.jpg")) }
+        seasonImgs.values.forEach { imgs += it }
         val epRows = ArrayList<MetaEntity>()
         var matched = 0
         for (t in targets) {
@@ -273,13 +285,66 @@ class MetaDownloader(
             year = d.str("first_air_date").year(),
             yearEnd = d.str("last_air_date").year()?.takeIf { d.str("status") in setOf("Ended", "Canceled") },
             seasonCounts = Absolute.encodeCounts(counts).ifBlank { null },
+            posterPick = kept?.posterPick, backdropPick = kept?.backdropPick,
         )
-        db.meta().upsertAll(listOf(tvRow) + epRows.map { r -> r.copy(stillPath = r.stillPath?.takeIf { p -> ok.any { it.absolutePath == p } }) })
+        val seasonRows = seasonImgs.mapNotNull { (s, img) ->
+            okPath(img)?.let { MetaEntity(key = show.seasonKey(s), tmdbId = id, lang = lang, posterPath = it) }
+        }
+        db.meta().upsertAll(
+            listOf(tvRow) + epRows.map { r -> r.copy(stillPath = r.stillPath?.takeIf { p -> ok.any { it.absolutePath == p } }) } + seasonRows,
+        )
         // Si va a repartirse en temporadas, el catálogo hay que rehacerlo con la nueva numeración.
         if (choice == true) rebuildLibrary()
         val missing = show.episodes.size - matched
         set(key, MetaProgress(done = true, text = if (missing > 0) "Listo. $missing episodios no están en TMDB con esa numeración." else "Listo"))
     }
+
+    // ------------------------------------------------------------------ arte alternativo
+
+    /** Las carátulas y fondos que TMDB tiene para esta ficha, para elegir otro a mano. */
+    suspend fun artOptions(tmdbId: Long, isTv: Boolean, lang: String): Pair<List<ArtOption>, List<ArtOption>> =
+        withContext(Dispatchers.IO) { api().images(tmdbId, isTv, lang) }
+
+    /**
+     * Baja las miniaturas de una tanda de imágenes y devuelve cada una con su archivo. Se hace
+     * a mano porque en esta app las imágenes se pintan desde disco, nunca desde la red.
+     */
+    suspend fun artThumbs(options: List<ArtOption>, backdrop: Boolean): List<ArtOption> = withContext(Dispatchers.IO) {
+        val api = api()
+        val size = if (backdrop) "w300" else "w185"
+        val thumbs = File(dir, "thumbs").apply { mkdirs() }
+        val sem = Semaphore(4)
+        coroutineScope {
+            options.map { o ->
+                async {
+                    sem.withPermit {
+                        val f = File(thumbs, size + "_" + o.path.trim('/'))
+                        o.copy(thumb = f.absolutePath.takeIf { (f.exists() && f.length() > 0) || api.download(o.path, size, f) })
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
+    /**
+     * Guarda la imagen elegida y la deja mandando sobre la automática. [path] a null quita la
+     * elección. El archivo lleva el nombre de TMDB, así que nunca se pisa una imagen cacheada.
+     */
+    suspend fun pickArt(key: String, isTv: Boolean, path: String?, backdrop: Boolean) = withContext(Dispatchers.IO) {
+        val row = db.meta().get(key) ?: throw TmdbException("Baja antes los datos de esta ficha.")
+        val id = row.tmdbId ?: throw TmdbException("Baja antes los datos de esta ficha.")
+        val file = path?.let {
+            val name = (if (isTv) "tv" else "movie") + id + "_" + (if (backdrop) "backdrop" else "poster") +
+                "_" + it.trim('/').substringBeforeLast('.') + ".jpg"
+            File(dir, name).takeIf { f -> (f.exists() && f.length() > 0) || api().download(it, if (backdrop) "w1280" else "w500", f) }
+        }
+        if (path != null && file == null) throw TmdbException("No he podido descargar esa imagen.")
+        val updated = if (backdrop) row.copy(backdropPick = file?.absolutePath) else row.copy(posterPick = file?.absolutePath)
+        db.meta().upsertAll(listOf(updated))
+    }
+
+    /** La ficha guardada, para saber si ya hay datos y con qué id de TMDB. */
+    suspend fun row(key: String): MetaEntity? = withContext(Dispatchers.IO) { db.meta().get(key) }
 
     // ------------------------------------------------------------------ películas
 
@@ -317,6 +382,7 @@ class MetaDownloader(
             }
             chosen
         }
+        val kept = db.meta().get(key)?.takeIf { it.tmdbId == id }
         dropOldImages(key, "movie", id)
         set(key, MetaProgress(running = true, text = "Descargando la ficha…", fraction = 0.2f))
         val d = api.movie(id, lang)
@@ -332,6 +398,7 @@ class MetaDownloader(
                     posterPath = poster?.absolutePath, backdropPath = backdrop?.absolutePath,
                     genres = d.arr("genres").mapNotNull { it.jsonObject.str("name") }.joinToString("|").ifEmpty { null },
                     year = d.str("release_date").year(), runtimeMin = d.int("runtime"),
+                    posterPick = kept?.posterPick, backdropPick = kept?.backdropPick,
                 ),
             ),
         )

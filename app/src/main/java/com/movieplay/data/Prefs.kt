@@ -36,6 +36,8 @@ data class Settings(
     val spoilerFree: Boolean = false,
     /** Series que lo llevan puesto o quitado a mano (por `titleKey`); el resto sigue a [spoilerFree]. */
     val spoilerShows: Map<String, Boolean> = emptyMap(),
+    /** En la ficha de una serie, la carátula cambia a la de la temporada que miras. */
+    val seasonArt: Boolean = true,
     /** Qué hacer, en general, con las series numeradas de corrido. */
     val absoluteMode: AbsoluteMode = AbsoluteMode.ASK,
     /** Lo contestado para cada serie (`titleKey` → renumerar); manda sobre [absoluteMode]. */
@@ -91,6 +93,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
         val spoilerFree = booleanPreferencesKey("spoiler_free")
         // "1:titleKey" = puesto a mano en esa serie; "0:titleKey" = quitado a mano.
         val spoilerShows = stringSetPreferencesKey("spoiler_shows")
+        val seasonArt = booleanPreferencesKey("season_art")
         val absoluteMode = stringPreferencesKey("absolute_mode")
         val absoluteShows = stringSetPreferencesKey("absolute_shows")
         val decoder = stringPreferencesKey("decoder")
@@ -111,6 +114,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
             autoNext = p[K.autoNext] ?: true,
             spoilerFree = p[K.spoilerFree] ?: false,
             spoilerShows = decodeFlags(p[K.spoilerShows]),
+            seasonArt = p[K.seasonArt] ?: true,
             absoluteMode = p[K.absoluteMode]?.let { runCatching { AbsoluteMode.valueOf(it) }.getOrNull() } ?: AbsoluteMode.ASK,
             absoluteShows = decodeFlags(p[K.absoluteShows]),
             decoder = p[K.decoder]?.let { runCatching { DecoderMode.valueOf(it) }.getOrNull() } ?: DecoderMode.HARDWARE,
@@ -137,6 +141,8 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
     suspend fun setSpoilerShow(titleKey: String, v: Boolean?) = context.dataStore.edit { p ->
         p[K.spoilerShows] = withFlag(p[K.spoilerShows], titleKey, v)
     }
+
+    suspend fun setSeasonArt(v: Boolean) = context.dataStore.edit { it[K.seasonArt] = v }
 
     /** El ajuste general manda: al cambiarlo se olvidan las respuestas dadas serie a serie. */
     suspend fun setAbsoluteMode(v: AbsoluteMode) = context.dataStore.edit {

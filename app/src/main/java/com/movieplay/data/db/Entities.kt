@@ -219,6 +219,9 @@ data class MetaEntity(
     val runtimeMin: Int? = null,
     /** Solo en la fila de una serie: "1:27,2:27,…", los episodios que TMDB da a cada temporada. */
     val seasonCounts: String? = null,
+    /** Carátula y fondo elegidos a mano entre los alternativos: mandan sobre todo lo demás. */
+    val posterPick: String? = null,
+    val backdropPick: String? = null,
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
