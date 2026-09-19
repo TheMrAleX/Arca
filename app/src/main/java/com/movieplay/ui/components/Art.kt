@@ -92,12 +92,23 @@ fun ArtBox(
     titleAlign: Alignment = Alignment.BottomStart,
     titlePadding: Dp = 10.dp,
     showTitle: Boolean = true,
+    /** Desenfoque de la imagen (0 = nítida). Se pide en pequeño, así que no se lee ni sin RenderEffect. */
+    blur: Dp = 0.dp,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     val (a, b) = remember(title) { placeholderColors(title) }
     val shape = RoundedCornerShape(radius)
     val src = poster ?: frame
-    val painter = rememberAsyncImagePainter(artModel(src))
+    val blurred = blur > 0.dp && src != null
+    val ctx = LocalContext.current
+    val model = remember(src, blurred) {
+        when {
+            src == null -> null
+            blurred -> ImageRequest.Builder(ctx).data(artModel(src)).size(if (Build.VERSION.SDK_INT < 31) 12 else 80).build()
+            else -> artModel(src)
+        }
+    }
+    val painter = rememberAsyncImagePainter(model)
     val state by painter.state.collectAsState()
     val loaded = src != null && state is AsyncImagePainter.State.Success
     val isFrame = poster == null && frame != null
@@ -110,8 +121,11 @@ fun ArtBox(
         if (src != null) {
             androidx.compose.foundation.Image(
                 painter = painter, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    .then(if (blurred && Build.VERSION.SDK_INT >= 31) Modifier.blur(blur, BlurredEdgeTreatment(shape)) else Modifier),
             )
+            // Un velo suave para que lo desenfocado no cante y el play siga leyéndose.
+            if (blurred) Box(Modifier.fillMaxSize().background(Color(0xFF080A0D).copy(alpha = 0.28f)))
         }
         if (showTitle && (!loaded || isFrame)) {
             if (loaded) {

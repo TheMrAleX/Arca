@@ -307,13 +307,16 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
             val folder = repo.folders.value.firstOrNull { it.id == f.folderId }
             val durLabel = (f.durationMs.takeIf { it > 0 })?.let { com.movieplay.ui.util.Fmt.duration(it) }
             now = when {
-                show != null && ep != null -> NowPlaying(
-                    fileId, Uri.parse(f.uri), f,
-                    overline = "${show.title} · T${ep.season} · ${ep.code}".uppercase(),
-                    title = ep.displayTitle,
-                    subtitle = listOfNotNull("Temporada ${ep.season} · Episodio ${ep.number}", durLabel).joinToString(" · "),
-                    show = show, episode = ep, next = upcoming.firstOrNull(), upcoming = upcoming,
-                )
+                // Lo que se está viendo ya no puede destriparse: se enseña aunque «Sin spoilers» esté puesto.
+                show != null && ep != null -> ep.reveal().let { shown ->
+                    NowPlaying(
+                        fileId, Uri.parse(f.uri), f,
+                        overline = "${show.title} · T${shown.season} · ${shown.code}".uppercase(),
+                        title = shown.displayTitle,
+                        subtitle = listOfNotNull("Temporada ${shown.season} · Episodio ${shown.number}", durLabel).joinToString(" · "),
+                        show = show, episode = shown, next = upcoming.firstOrNull(), upcoming = upcoming,
+                    )
+                }
                 movie != null -> NowPlaying(
                     fileId, Uri.parse(f.uri), f,
                     overline = (folder?.displayPath ?: "").uppercase(),

@@ -87,11 +87,15 @@ class Repository(
     val library: StateFlow<Library> = currentProfile.flatMapLatest { profile ->
         val pid = profile?.id ?: 0
         val visible = profile?.visibleFolders?.split(',')?.mapNotNull { it.toLongOrNull() }?.toSet()
-        combine(db.library().movies(pid), db.library().episodes(pid), db.library().shows(), db.meta().all()) { m, e, s, meta ->
+        val spoiler = prefs.settings.map { it.spoiler }.distinctUntilChanged()
+        combine(db.library().movies(pid), db.library().episodes(pid), db.library().shows(), db.meta().all(), spoiler) { m, e, s, meta, spoilerRules ->
             val metaByKey = meta.associateBy { it.key }
             val movies = m.map { Movie.from(it) }.filter { visible == null || it.folderId in visible }.map { it.withMeta(metaByKey[it.metaKey]) }
             val eps = e.map { Episode.from(it) }.filter { visible == null || it.folderId in visible }.groupBy { it.showId }
-            val shows = s.mapNotNull { show -> eps[show.id]?.let { Show.from(show, it).withMeta(metaByKey) } }
+            val shows = s.mapNotNull { show ->
+                eps[show.id]?.let { Show.from(show, it).withMeta(metaByKey) }
+                    ?.let { if (spoilerRules.on(it.titleKey)) it.hideSpoilers() else it }
+            }
             Library(movies = movies, shows = shows, loaded = true)
         }
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, Library())

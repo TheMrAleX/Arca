@@ -56,6 +56,7 @@ import com.movieplay.ui.LocalContainer
 import com.movieplay.ui.Nav
 import com.movieplay.ui.isLandscape
 import com.movieplay.ui.components.AppSheet
+import com.movieplay.ui.components.AppSwitch
 import com.movieplay.ui.components.ArtBox
 import com.movieplay.ui.components.Backdrop
 import com.movieplay.ui.components.EmptyState
@@ -321,6 +322,7 @@ private fun TechRow(k: String, v: String, mono: Boolean = false) {
 fun ShowScreen(nav: Nav, id: Long) {
     val c = LocalContainer.current
     val lib by c.repo.library.collectAsStateWithLifecycle()
+    val settings by c.prefs.settings.collectAsStateWithLifecycle()
     val show = lib.showById[id]
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
@@ -420,6 +422,16 @@ fun ShowScreen(nav: Nav, id: Long) {
                     SettingsRow("Ver la carpeta", icon = AppIcons.Folder, onClick = {
                         menu = false; show.episodes.firstOrNull()?.let { nav.folder(it.folderId) }
                     })
+                    SettingsRow(
+                        "Sin spoilers en esta serie", icon = AppIcons.EyeOff,
+                        subtitle = "Esconde foto, título y sinopsis de lo que aún no has visto",
+                        trailing = {
+                            AppSwitch(settings.spoiler.on(show.titleKey), { v: Boolean ->
+                                // Si coincide con el ajuste general, la serie deja de llevarse aparte.
+                                scope.launch { c.prefs.setSpoilerShow(show.titleKey, v.takeIf { it != settings.spoilerFree }) }
+                            })
+                        },
+                    )
                     MetaMenuRows(metaFlow, show.metaLang) { menu = false }
                 }
             }
@@ -442,7 +454,7 @@ fun ShowScreen(nav: Nav, id: Long) {
 @Composable
 private fun EpisodeSheet(
     show: Show,
-    e: Episode,
+    episode: Episode,
     onDismiss: () -> Unit,
     onPlay: (fromStart: Boolean) -> Unit,
     onWatched: () -> Unit,
@@ -451,6 +463,10 @@ private fun EpisodeSheet(
     onFix: () -> Unit,
 ) {
     val c = AppTheme.colors
+    // «Sin spoilers» esconde foto, título y sinopsis; desde aquí se pueden enseñar si se quiere.
+    var revealed by remember(episode.id) { mutableStateOf(false) }
+    val hidden = episode.hidden && !revealed
+    val e = if (revealed) episode.reveal() else episode
     val p = e.progress
     val resuming = p?.inProgress == true
     AppSheet(onDismiss) {
@@ -459,6 +475,7 @@ private fun EpisodeSheet(
                 "${show.title} ${e.code}", null, e.thumbPath,
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)).onClick { onPlay(!resuming) },
                 radius = 14.dp, gradientDeg = 150f, borderAlpha = 0.08f, showTitle = false,
+                blur = if (hidden) 28.dp else 0.dp,
             ) {
                 com.movieplay.ui.components.PlayBubble(54.dp, Modifier.align(Alignment.Center))
                 if (resuming) ProgressLine(p!!.fraction, Modifier.align(Alignment.BottomStart), height = 4.dp, track = Color.White.copy(alpha = 0.22f), rounded = false)
@@ -479,8 +496,14 @@ private fun EpisodeSheet(
                     Text(Fmt.remaining(p.remainingMs), style = label(11.5f, 600), color = c.resume)
                 }
             }
-            if (!e.overview.isNullOrBlank()) {
-                Text(e.overview, style = label(13.5f, 500).copy(lineHeight = 20.sp), color = Color(0xFFC2C8D0), modifier = Modifier.padding(top = 12.dp))
+            if (hidden) {
+                Text(
+                    "Aún no lo has visto: escondo su foto, su título y su sinopsis.",
+                    style = label(13f, 500).copy(lineHeight = 19.sp), color = c.textMuted, modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+            e.plot?.takeIf { it.isNotBlank() }?.let { plot ->
+                Text(plot, style = label(13.5f, 500).copy(lineHeight = 20.sp), color = Color(0xFFC2C8D0), modifier = Modifier.padding(top = 12.dp))
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
@@ -494,7 +517,11 @@ private fun EpisodeSheet(
             }
             Spacer(Modifier.height(14.dp))
             SettingsGroup {
-                SettingsRow(if (e.watched) "Marcar como no visto" else "Marcar como visto", divider = false, icon = AppIcons.Check, onClick = onWatched)
+                if (hidden) SettingsRow("Enséñamelo de todos modos", divider = false, icon = AppIcons.Eye, onClick = { revealed = true })
+                SettingsRow(
+                    if (e.watched) "Marcar como no visto" else "Marcar como visto",
+                    divider = hidden, icon = AppIcons.Check, onClick = onWatched,
+                )
                 SettingsRow("Marcar como visto hasta aquí", icon = AppIcons.History, onClick = onWatchedUntil)
                 SettingsRow("Información del archivo", icon = AppIcons.Info, subtitle = e.fileName, onClick = onInfo)
                 SettingsRow("Corregir temporada o episodio", icon = AppIcons.Edit, onClick = onFix)

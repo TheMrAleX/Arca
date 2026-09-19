@@ -83,7 +83,7 @@ fun SearchScreen(nav: Nav, initial: String) {
     val shows = remember(lib, q) { if (q.isEmpty()) emptyList() else lib.shows.filter { Match.containsWords(it.title, q) } }
     val episodes = remember(lib, q) {
         if (q.length < 2) emptyList()
-        else lib.shows.flatMap { s -> s.episodes.filter { e -> e.title != null && Match.containsWords(e.title, q) }.map { s to it } }.take(30)
+        else lib.shows.flatMap { s -> s.episodes.filter { e -> !e.hidden && e.title != null && Match.containsWords(e.title, q) }.map { s to it } }.take(30)
     }
     val matchedFiles = remember(files, q) {
         if (q.length < 2) emptyList()
@@ -253,7 +253,7 @@ private fun ShowResult(s: Show, q: String, onClick: () -> Unit) {
 private fun EpisodeResult(s: Show, e: Episode, q: String, onClick: () -> Unit) {
     val c = AppTheme.colors
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(8.dp)).onClick(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-        ArtBox("${s.title} ${e.code}", null, e.thumbPath, Modifier.size(96.dp, 54.dp), radius = 8.dp, gradientDeg = 150f, borderAlpha = 0.08f, showTitle = false)
+        ArtBox("${s.title} ${e.code}", null, e.image, Modifier.size(96.dp, 54.dp), radius = 8.dp, gradientDeg = 150f, borderAlpha = 0.08f, showTitle = false)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(Match.highlight(e.displayTitle, q, c.accent), style = label(13.5f, 700), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)

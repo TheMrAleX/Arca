@@ -118,6 +118,8 @@ fun ContinueCard(
     width: Dp = 176.dp,
     badge: String? = null,
     onLongClick: (() -> Unit)? = null,
+    /** Desenfoque de la miniatura, para lo que se esconde por spoilers. */
+    blur: Dp = 0.dp,
 ) {
     @OptIn(ExperimentalFoundationApi::class)
     Column(
@@ -127,7 +129,7 @@ fun ContinueCard(
             title = artTitle, poster = null, frame = image,
             modifier = Modifier.fillMaxWidth().height(width * 99f / 176f),
             radius = 12.dp, titleSize = 14.sp, gradientDeg = 150f, borderAlpha = 0.08f,
-            titleAlign = Alignment.TopStart, titlePadding = 12.dp,
+            titleAlign = Alignment.TopStart, titlePadding = 12.dp, blur = blur,
         ) {
             if (badge != null) {
                 Text(
@@ -175,7 +177,7 @@ fun EpisodeRow(
     val watched = episode.watched
     val active = inProgress || highlight
     val shape = RoundedCornerShape(14.dp)
-    val overview = episode.overview?.takeIf { showOverview && it.isNotBlank() }
+    val overview = episode.plot?.takeIf { showOverview && it.isNotBlank() }
     Column(
         modifier.fillMaxWidth().clip(shape)
             .background(Color.White.copy(alpha = if (active) 0.075f else 0.035f))
@@ -189,6 +191,7 @@ fun EpisodeRow(
                 modifier = Modifier.size(if (overview != null) 124.dp else 108.dp, if (overview != null) 70.dp else 61.dp)
                     .then(if (onPlay != null) Modifier.clip(RoundedCornerShape(9.dp)).combinedClickable(onClick = onPlay) else Modifier),
                 radius = 9.dp, gradientDeg = 150f, borderAlpha = 0f, showTitle = false,
+                blur = if (episode.hidden) 12.dp else 0.dp,
             ) {
                 if (inProgress) {
                     PlayBubble(30.dp, Modifier.align(Alignment.Center))
@@ -198,6 +201,12 @@ fun EpisodeRow(
                         Modifier.align(Alignment.BottomEnd).padding(6.dp).size(18.dp).clip(CircleShape).background(Color(0xFF080A0D).copy(alpha = 0.7f)),
                         contentAlignment = Alignment.Center,
                     ) { Icon(AppIcons.Check, "Visto", tint = c.textSecondary, modifier = Modifier.size(11.dp)) }
+                } else if (episode.hidden) {
+                    PlayBubble(26.dp, Modifier.align(Alignment.Center))
+                    Icon(
+                        AppIcons.EyeOff, "Oculto para no destriparte la serie", tint = c.textFaint,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(13.dp),
+                    )
                 } else if (episode.thumbPath != null && onMore != null) {
                     PlayBubble(26.dp, Modifier.align(Alignment.Center))
                 }

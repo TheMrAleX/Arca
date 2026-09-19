@@ -41,7 +41,7 @@ fun Show.meta(): String = "${seasons.size} temp. · ${episodes.size} ep."
 fun Episode.longLabel(): String = buildString {
     append("Temporada $season · Episodio $number")
     if (numberEnd != null) append("-$numberEnd")
-    if (title != null) append(" — $title")
+    title?.takeIf { !hidden }?.let { append(" — $it") }
 }
 
 /** "2022–2024 · 2 temporadas · 18 episodios". */

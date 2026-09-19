@@ -113,6 +113,11 @@ fun SettingsScreen(nav: Nav) {
                     "Ignorar muestras y extras",
                     trailing = { AppSwitch(s.ignoreSamples, { v -> scope.launch { c.prefs.setIgnoreSamples(v); c.scanner.start() } }) },
                 )
+                SettingsRow(
+                    "Sin spoilers",
+                    subtitle = "Esconde foto, título y sinopsis de lo que no has visto. Serie a serie, en su menú «⋮»",
+                    trailing = { AppSwitch(s.spoilerFree, { v -> scope.launch { c.prefs.setSpoilerFree(v) } }) },
+                )
             }
             Group("Reproducción") {
                 SettingsRow("Reanudar donde lo dejé", divider = false, trailing = { AppSwitch(s.resume, { v -> scope.launch { c.prefs.setResume(v) } }) })

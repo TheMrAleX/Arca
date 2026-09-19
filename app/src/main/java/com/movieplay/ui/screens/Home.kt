@@ -126,7 +126,7 @@ private fun heroOf(lib: Library): Hero? {
                 if (resuming) Fmt.remaining(p!!.remainingMs) else e.effectiveDurationMs.takeIf { it > 0 }?.let { Fmt.duration(it) },
                 if (resuming) "${Fmt.clock(p!!.positionMs)} / ${Fmt.clock(p.durationMs)}" else null,
                 if (resuming) "Reanudar" else "Ver ${e.code}", showId = cont.show.id, sharp = cont.show.fanartUri != null,
-                description = e.overview ?: cont.show.plot,
+                description = e.plot ?: cont.show.plot,
             )
         }
     }
@@ -366,6 +366,7 @@ private fun EpisodeContinue(nav: Nav, item: ContinueItem.EpisodeItem, width: Dp,
         progress = if (p?.inProgress == true) p.fraction else 0f,
         onClick = { nav.play(e.id) }, onLongClick = { onMenu(item) }, width = width,
         badge = "T${e.season} · ${e.code}",
+        blur = if (e.hidden && e.thumbPath != null) 14.dp else 0.dp,
     )
 }
 

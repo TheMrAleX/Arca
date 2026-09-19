@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,6 +29,10 @@ data class Settings(
     val ignoreSamples: Boolean = true,
     val resume: Boolean = true,
     val autoNext: Boolean = true,
+    /** Esconde foto, título y sinopsis de los episodios que aún no has visto. */
+    val spoilerFree: Boolean = false,
+    /** Series que lo llevan puesto o quitado a mano (por `titleKey`); el resto sigue a [spoilerFree]. */
+    val spoilerShows: Map<String, Boolean> = emptyMap(),
     val decoder: DecoderMode = DecoderMode.HARDWARE,
     /** Códigos ISO 639-1 por orden de preferencia. */
     val languages: List<String> = listOf("es", "en"),
@@ -39,7 +44,14 @@ data class Settings(
     /** Idioma preferido de los metadatos ("es-ES", "en-US"); null = preguntar la primera vez. */
     val metaLang: String? = null,
     val loaded: Boolean = false,
-)
+) {
+    val spoiler: SpoilerRules get() = SpoilerRules(spoilerFree, spoilerShows)
+}
+
+/** Qué series esconden lo que aún no has visto: el ajuste general y lo cambiado serie a serie. */
+data class SpoilerRules(val all: Boolean = false, val byShow: Map<String, Boolean> = emptyMap()) {
+    fun on(titleKey: String): Boolean = byShow[titleKey] ?: all
+}
 
 class Prefs(private val context: Context, scope: CoroutineScope) {
     private object K {
@@ -48,6 +60,9 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
         val ignoreSamples = booleanPreferencesKey("ignore_samples")
         val resume = booleanPreferencesKey("resume")
         val autoNext = booleanPreferencesKey("auto_next")
+        val spoilerFree = booleanPreferencesKey("spoiler_free")
+        // "1:titleKey" = puesto a mano en esa serie; "0:titleKey" = quitado a mano.
+        val spoilerShows = stringSetPreferencesKey("spoiler_shows")
         val decoder = stringPreferencesKey("decoder")
         val languages = stringPreferencesKey("languages")
         val subtitleSize = stringPreferencesKey("subtitle_size")
@@ -64,6 +79,11 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
             ignoreSamples = p[K.ignoreSamples] ?: true,
             resume = p[K.resume] ?: true,
             autoNext = p[K.autoNext] ?: true,
+            spoilerFree = p[K.spoilerFree] ?: false,
+            spoilerShows = p[K.spoilerShows].orEmpty().mapNotNull { entry ->
+                val key = entry.substringAfter(':', "")
+                key.takeIf { it.isNotBlank() && (entry.startsWith("1:") || entry.startsWith("0:")) }?.to(entry.startsWith("1:"))
+            }.toMap(),
             decoder = p[K.decoder]?.let { runCatching { DecoderMode.valueOf(it) }.getOrNull() } ?: DecoderMode.HARDWARE,
             languages = p[K.languages]?.split(',')?.filter { it.isNotBlank() } ?: listOf("es", "en"),
             subtitleSize = p[K.subtitleSize]?.let { runCatching { SubtitleSize.valueOf(it) }.getOrNull() } ?: SubtitleSize.M,
@@ -82,6 +102,13 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
     suspend fun setIgnoreSamples(v: Boolean) = context.dataStore.edit { it[K.ignoreSamples] = v }
     suspend fun setResume(v: Boolean) = context.dataStore.edit { it[K.resume] = v }
     suspend fun setAutoNext(v: Boolean) = context.dataStore.edit { it[K.autoNext] = v }
+    suspend fun setSpoilerFree(v: Boolean) = context.dataStore.edit { it[K.spoilerFree] = v }
+
+    /** [v] a null: esa serie vuelve a seguir el ajuste general. */
+    suspend fun setSpoilerShow(titleKey: String, v: Boolean?) = context.dataStore.edit { p ->
+        val rest = p[K.spoilerShows].orEmpty().filterNot { it.substringAfter(':', "") == titleKey }.toSet()
+        p[K.spoilerShows] = if (v == null) rest else rest + "${if (v) "1" else "0"}:$titleKey"
+    }
     suspend fun setDecoder(v: DecoderMode) = context.dataStore.edit { it[K.decoder] = v.name }
     suspend fun setLanguages(v: List<String>) = context.dataStore.edit { it[K.languages] = v.joinToString(",") }
     suspend fun setSubtitleSize(v: SubtitleSize) = context.dataStore.edit { it[K.subtitleSize] = v.name }

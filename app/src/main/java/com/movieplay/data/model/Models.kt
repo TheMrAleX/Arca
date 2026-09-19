@@ -154,6 +154,8 @@ data class Episode(
     val progress: Progress?,
     /** Sinopsis del episodio (TMDB). */
     val overview: String? = null,
+    /** «Sin spoilers» y aún sin empezar: foto, título y sinopsis no se enseñan. */
+    val hidden: Boolean = false,
 ) {
     val quality: String? get() = qualityLabel(width, height)
     val lastPlayed: Long get() = progress?.updatedAt ?: 0
@@ -164,7 +166,14 @@ data class Episode(
     val code: String get() = "E%02d".format(number) + (numberEnd?.let { "-E%02d".format(it) } ?: "")
     /** "T2 · E04". */
     val seasonCode: String get() = "T$season · $code"
-    val displayTitle: String get() = title ?: "Episodio $number"
+    val displayTitle: String get() = title?.takeIf { !hidden } ?: "Episodio $number"
+    /** Fotograma del episodio, salvo que esté oculto para no destripar la trama. */
+    val image: String? get() = thumbPath?.takeIf { !hidden }
+    /** Sinopsis, salvo que esté oculta para no destripar la trama. */
+    val plot: String? get() = overview?.takeIf { !hidden }
+
+    /** El mismo episodio con lo oculto a la vista: al reproducirlo ya no hay nada que destripar. */
+    fun reveal(): Episode = if (hidden) copy(hidden = false) else this
 
     companion object {
         fun from(r: EpisodeRow) = Episode(
@@ -205,8 +214,8 @@ data class Show(
     val lastPlayed: Long get() = episodes.maxOfOrNull { it.lastPlayed } ?: 0
     val remainingMs: Long
         get() = episodes.filter { !it.watched }.sumOf { e -> e.progress?.takeIf { it.inProgress }?.remainingMs ?: e.effectiveDurationMs }
-    val art: String? get() = posterUri ?: episodes.firstOrNull { it.thumbPath != null }?.thumbPath
-    val backdrop: String? get() = fanartUri ?: posterUri ?: nextUp?.thumbPath ?: art
+    val art: String? get() = posterUri ?: episodes.firstNotNullOfOrNull { it.image }
+    val backdrop: String? get() = fanartUri ?: posterUri ?: nextUp?.image ?: art
     val yearsLabel: String?
         get() = when {
             yearStart == null -> null
@@ -244,6 +253,14 @@ data class Show(
             fileTitle = s.title, fileYear = s.yearStart,
         )
     }
+
+    /**
+     * Esconde lo que destripa la trama de los episodios que aún no has visto: su foto, su
+     * título y su sinopsis. Lo empezado y lo visto se enseña tal cual.
+     */
+    fun hideSpoilers(): Show = copy(episodes = episodes.map { e ->
+        e.copy(hidden = !e.watched && e.progress?.inProgress != true)
+    })
 
     /** Mezcla la ficha de la serie y la de cada episodio descargadas de TMDB. */
     fun withMeta(meta: Map<String, MetaEntity>): Show {
