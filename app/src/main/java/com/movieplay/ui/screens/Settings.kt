@@ -1,8 +1,5 @@
 package com.movieplay.ui.screens
 
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -110,6 +106,11 @@ fun SettingsScreen(nav: Nav) {
             SettingsCard(AppIcons.Library, "Biblioteca") {
                 SettingsRow("Carpetas vigiladas", value = "${folders.size}", divider = false, icon = AppIcons.Folder, onClick = nav::folders)
                 SettingsRow("Revisar coincidencias", badge = review, icon = AppIcons.Question, onClick = { nav.review() })
+                SettingsRow(
+                    "Copia de seguridad", icon = AppIcons.Download,
+                    subtitle = "Llévate el progreso, las carpetas y lo que corregiste a mano",
+                    onClick = nav::backup,
+                )
                 SettingsRow(
                     "Explorar al abrir la app", icon = AppIcons.Refresh,
                     trailing = { AppSwitch(s.scanOnOpen, { v -> scope.launch { c.prefs.setScanOnOpen(v) } }) },
@@ -355,7 +356,6 @@ private fun LangChips(selected: String?, allowNone: Boolean = false, exclude: St
 @Composable
 fun ProfilesScreen(nav: Nav) {
     val c = LocalContainer.current
-    val ctx = LocalContext.current
     val profiles by c.repo.profiles.collectAsStateWithLifecycle()
     val current by c.repo.currentProfile.collectAsStateWithLifecycle()
     val folders by c.repo.folders.collectAsStateWithLifecycle()
@@ -365,22 +365,6 @@ fun ProfilesScreen(nav: Nav) {
     val pid = current?.id ?: 0
     val watched by remember(pid) { c.repo.watchedCount(pid) }.collectAsStateWithLifecycle(0)
     val inProgress by remember(pid) { c.repo.inProgressCount(pid) }.collectAsStateWithLifecycle(0)
-
-    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            val n = runCatching { c.repo.exportProgress(uri) }.getOrElse { -1 }
-            Toast.makeText(ctx, if (n >= 0) "Exportado: ${Fmt.plural(n, "elemento", "elementos")}" else "No he podido escribir el archivo", Toast.LENGTH_LONG).show()
-        }
-    }
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            val n = runCatching { c.repo.importProgress(uri) }.getOrElse { -1 }
-            Toast.makeText(
-                ctx, if (n >= 0) "Importado: ${Fmt.plural(n, "elemento", "elementos")} unidos a tu progreso" else "Ese archivo no parece una copia del progreso",
-                Toast.LENGTH_LONG,
-            ).show()
-        }
-    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = statusTop()).padding(horizontal = 16.dp),
@@ -449,15 +433,12 @@ fun ProfilesScreen(nav: Nav) {
                 Text("Añadir un perfil", style = label(14f, 700), color = AppTheme.colors.textSecondary)
             }
         }
-        Overline("Copia de seguridad del progreso", Modifier.padding(top = 20.dp, bottom = 8.dp))
+        Overline("Copia de seguridad", Modifier.padding(top = 20.dp, bottom = 8.dp))
         SettingsGroup {
             SettingsRow(
-                "Exportar a un archivo", subtitle = c.repo.exportFileName(), icon = AppIcons.Download, divider = false,
-                onClick = { runCatching { exporter.launch(c.repo.exportFileName()) } },
-            )
-            SettingsRow(
-                "Importar desde un archivo", subtitle = "Une lo importado con lo que ya hay", icon = AppIcons.Upload,
-                onClick = { runCatching { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } },
+                "Exportar e importar", divider = false, icon = AppIcons.Download,
+                subtitle = "El progreso de este perfil, las carpetas y lo que corregiste a mano",
+                onClick = nav::backup,
             )
         }
         val shape = RoundedCornerShape(14.dp)

@@ -181,4 +181,38 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
     suspend fun setProfileId(v: Long) = context.dataStore.edit { it[K.profileId] = v }
     suspend fun setTmdbKey(v: String) = context.dataStore.edit { it[K.tmdbKey] = v.trim() }
     suspend fun setMetaLang(v: String?) = context.dataStore.edit { if (v == null) it.remove(K.metaLang) else it[K.metaLang] = v }
+
+    /**
+     * Vuelca de golpe los ajustes de una copia de seguridad. No toca [K.onboarded] ni el perfil
+     * en uso: eso es de este teléfono, no de la copia.
+     */
+    suspend fun restore(c: Backup.SettingsCopy) = context.dataStore.edit { p ->
+        p[K.scanOnOpen] = c.scanOnOpen
+        p[K.ignoreSamples] = c.ignoreSamples
+        p[K.resume] = c.resume
+        p[K.autoNext] = c.autoNext
+        p[K.playerProgressBar] = c.playerProgressBar
+        p[K.spoilerFree] = c.spoilerFree
+        p[K.seasonArt] = c.seasonArt
+        p[K.absoluteMode] = c.absoluteMode
+        p[K.decoder] = c.decoder
+        p[K.languages] = c.languages.joinToString(",")
+        p[K.subtitleSize] = c.subtitleSize
+        p[K.skipSeconds] = c.skipSeconds
+        if (c.tmdbKey.isNotBlank()) p[K.tmdbKey] = c.tmdbKey
+        if (c.metaLang != null) p[K.metaLang] = c.metaLang
+    }
+
+    /** Lo contestado para cada serie: lo de la copia se añade, sin pisar lo que ya dijiste aquí. */
+    suspend fun mergeAbsoluteShows(v: Map<String, Boolean>) = mergeFlags(K.absoluteShows, v)
+
+    suspend fun mergeSpoilerShows(v: Map<String, Boolean>) = mergeFlags(K.spoilerShows, v)
+
+    private suspend fun mergeFlags(key: Preferences.Key<Set<String>>, v: Map<String, Boolean>) {
+        if (v.isEmpty()) return
+        context.dataStore.edit { p ->
+            val mine = decodeFlags(p[key])
+            p[key] = (v + mine).entries.map { "${if (it.value) "1" else "0"}:${it.key}" }.toSet()
+        }
+    }
 }

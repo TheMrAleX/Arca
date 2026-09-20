@@ -43,6 +43,7 @@ import com.movieplay.player.PlayerActivity
 import com.movieplay.ui.components.BottomNav
 import com.movieplay.ui.components.SideRail
 import com.movieplay.ui.components.TopDest
+import com.movieplay.ui.screens.BackupScreen
 import com.movieplay.ui.screens.FolderDetailScreen
 import com.movieplay.ui.screens.FoldersScreen
 import com.movieplay.ui.screens.HomeScreen
@@ -71,6 +72,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class FolderRoute(val id: Long)
 @Serializable data class ReviewRoute(val folderId: Long = -1, val fileId: Long = -1)
 @Serializable object ProfilesRoute
+@Serializable object BackupRoute
 @Serializable object WelcomeRoute
 
 val LocalContainer = staticCompositionLocalOf<AppContainer> { error("sin contenedor") }
@@ -84,6 +86,7 @@ class Nav(private val nav: NavHostController, private val context: android.conte
     fun folder(id: Long) = nav.navigate(FolderRoute(id))
     fun review(folderId: Long? = null, fileId: Long? = null) = nav.navigate(ReviewRoute(folderId ?: -1, fileId ?: -1))
     fun profiles() = nav.navigate(ProfilesRoute)
+    fun backup() = nav.navigate(BackupRoute)
     fun library(tab: Int) = top(TopDest.LIBRARY, tab)
     fun search(query: String = "") = nav.navigate(SearchRoute(query)) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -182,6 +185,7 @@ fun App() {
                         ReviewScreen(nav, r.folderId.takeIf { id -> id >= 0 }, r.fileId.takeIf { id -> id >= 0 })
                     }
                     composable<ProfilesRoute> { ProfilesScreen(nav) }
+                    composable<BackupRoute> { BackupScreen(nav) }
                 }
             }
             // El gesto de atrás hace exactamente lo mismo que el botón «volver» (misma animación),

@@ -37,31 +37,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Watched al 90 % (SPEC §7). */
 const val WATCHED_FRACTION = 0.90f
-
-@Serializable
-data class ProgressExport(
-    val version: Int = 1,
-    val exportedAt: Long,
-    val profile: String,
-    val items: List<Item>,
-) {
-    @Serializable
-    data class Item(
-        val name: String,
-        val size: Long,
-        val relPath: String,
-        val positionMs: Long,
-        val durationMs: Long,
-        val watched: Boolean,
-        val updatedAt: Long,
-        val subtitleDelayMs: Long = 0,
-    )
-}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class Repository(
@@ -70,6 +48,7 @@ class Repository(
     val prefs: Prefs,
     val scanner: Scanner,
     val probe: MediaProbe,
+    val backup: BackupManager,
     private val scope: CoroutineScope,
 ) {
     val profileId: StateFlow<Long> = prefs.settings.map { it.profileId }.distinctUntilChanged()
@@ -381,47 +360,40 @@ class Repository(
         if (profileId.value == id) prefs.setProfileId(profiles.value.first { it.id != id }.id)
     }
 
-    // ------------------------------------------------------------------ copia del progreso
+    // ------------------------------------------------------------------ copia de seguridad
 
-    private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
-
-    suspend fun exportProgress(target: Uri): Int = withContext(Dispatchers.IO) {
-        val pid = profileId.value
-        val rows = db.progress().forProfile(pid)
-        val files = db.files().getMany(rows.map { it.fileId }).associateBy { it.id }
-        val items = rows.mapNotNull { p ->
-            val f = files[p.fileId] ?: return@mapNotNull null
-            ProgressExport.Item(f.name, f.size, f.relPath, p.positionMs, p.durationMs, p.watched, p.updatedAt, p.subtitleDelayMs)
-        }
-        val export = ProgressExport(
-            exportedAt = System.currentTimeMillis(),
-            profile = currentProfile.value?.name ?: "",
-            items = items,
-        )
-        context.contentResolver.openOutputStream(target, "wt")?.use { it.write(json.encodeToString(ProgressExport.serializer(), export).toByteArray()) }
-        items.size
+    /**
+     * Escribe la copia. [parts] decide qué va además del progreso: las carpetas vigiladas, lo
+     * corregido en «Revisar coincidencias» y los ajustes.
+     */
+    suspend fun exportBackup(target: Uri, parts: Set<BackupPart>): Backup? {
+        val b = backup.build(parts, profileId.value, currentProfile.value?.name ?: "", appLabel())
+        return if (backup.write(target, b)) b else null
     }
 
-    /** Une lo importado con lo que ya hay: gana lo más reciente. */
-    suspend fun importProgress(source: Uri): Int = withContext(Dispatchers.IO) {
-        val text = context.contentResolver.openInputStream(source)?.use { it.readBytes().decodeToString() } ?: return@withContext 0
-        val export = json.decodeFromString(ProgressExport.serializer(), text)
-        val pid = profileId.value
-        var n = 0
-        for (item in export.items) {
-            val f = db.files().byNameAndSize(item.name, item.size) ?: db.files().byName(item.name) ?: continue
-            val old = db.progress().get(pid, f.id)
-            if (old != null && old.updatedAt >= item.updatedAt) continue
-            db.progress().upsert(
-                ProgressEntity(pid, f.id, item.positionMs, item.durationMs, item.watched, item.updatedAt, item.subtitleDelayMs)
-            )
-            n++
-        }
-        n
+    suspend fun readBackup(source: Uri): Backup? = backup.read(source)
+
+    suspend fun applyBackup(b: Backup, parts: Set<BackupPart>): BackupResult {
+        val r = backup.apply(b, parts, profileId.value)
+        if (!r.failed) scanner.rebuildLibrary()
+        return r
     }
+
+    /**
+     * La carpeta que el usuario acaba de volver a conceder: se añade como cualquier otra y se
+     * vuelve a marcar lo que estaba aparcado para ella, que se aplicará al acabar de explorarla.
+     */
+    suspend fun restoreFolder(tree: Uri, from: Backup.Folder): Long {
+        val kind = runCatching { FolderKind.valueOf(from.kind) }.getOrDefault(FolderKind.AUTO)
+        backup.rekey(from, tree.toString())
+        return addFolder(tree, kind)
+    }
+
+    private fun appLabel(): String = "${context.getString(com.movieplay.R.string.app_name)} ${com.movieplay.BuildConfig.VERSION_NAME}"
 
     fun exportFileName(): String {
+        val name = context.getString(com.movieplay.R.string.app_name).lowercase()
         val d = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date())
-        return "progreso-$d.json"
+        return "$name-$d.json"
     }
 }

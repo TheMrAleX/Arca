@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.room.withTransaction
+import com.movieplay.data.BackupManager
 import com.movieplay.data.Prefs
 import com.movieplay.data.db.AppDatabase
 import com.movieplay.data.db.EpisodeEntity
@@ -65,6 +66,7 @@ class Scanner(
     private val db: AppDatabase,
     private val prefs: Prefs,
     private val probe: MediaProbe,
+    private val backup: BackupManager,
     private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(ScanState())
@@ -90,6 +92,9 @@ class Scanner(
                 for (f in folders) {
                     ensureActive()
                     scanFolder(f)
+                    // Lo que venía de una copia de seguridad y esperaba a esta carpeta. Si traía
+                    // reglas, cambian cómo se leen los nombres, así que se vuelve a pasar por ella.
+                    if (backup.applyPending(f)) scanFolder(f)
                 }
                 rebuildLibrary()
                 newTitles = (titleCount() - before).coerceAtLeast(0)

@@ -9,6 +9,7 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.request.crossfade
+import com.movieplay.data.BackupManager
 import com.movieplay.data.Prefs
 import com.movieplay.data.Repository
 import com.movieplay.data.db.AppDatabase
@@ -25,8 +26,9 @@ class AppContainer(context: Context) {
     val db = AppDatabase.create(context)
     val prefs = Prefs(context, scope)
     val probe = MediaProbe(context)
-    val scanner = Scanner(context, db, prefs, probe, scope)
-    val repo = Repository(context, db, prefs, scanner, probe, scope)
+    val backup = BackupManager(context, db, prefs)
+    val scanner = Scanner(context, db, prefs, probe, backup, scope)
+    val repo = Repository(context, db, prefs, scanner, probe, backup, scope)
     val meta = MetaDownloader(context, db, prefs, scope, scanner::rebuildLibrary)
 }
 
