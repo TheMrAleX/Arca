@@ -107,7 +107,7 @@ fun SettingsScreen(nav: Nav) {
             Avatar(profile?.name ?: "", profile?.color ?: 0xFF3A3F6BL, onClick = nav::profiles)
         }
         Column(Modifier.widthIn(max = 640.dp)) {
-            SettingsCard(AppIcons.Library, "Biblioteca", "Carpetas, exploración y qué acaba apareciendo") {
+            SettingsCard(AppIcons.Library, "Biblioteca") {
                 SettingsRow("Carpetas vigiladas", value = "${folders.size}", divider = false, icon = AppIcons.Folder, onClick = nav::folders)
                 SettingsRow("Revisar coincidencias", badge = review, icon = AppIcons.Question, onClick = { nav.review() })
                 SettingsRow(
@@ -120,7 +120,7 @@ fun SettingsScreen(nav: Nav) {
                     trailing = { AppSwitch(s.ignoreSamples, { v -> scope.launch { c.prefs.setIgnoreSamples(v); c.scanner.start() } }) },
                 )
             }
-            SettingsCard(AppIcons.Play, "Reproducción", "Reanudar, saltos y qué se ve encima del vídeo") {
+            SettingsCard(AppIcons.Play, "Reproducción") {
                 SettingsRow(
                     "Reanudar donde lo dejé", divider = false, icon = AppIcons.History,
                     trailing = { AppSwitch(s.resume, { v -> scope.launch { c.prefs.setResume(v) } }) },
@@ -141,11 +141,11 @@ fun SettingsScreen(nav: Nav) {
                     onClick = { sheet = SettingsSheet.DECODER },
                 )
             }
-            SettingsCard(AppIcons.Subtitles, "Subtítulos y audio", "Qué idioma elijo y de qué tamaño se ven") {
+            SettingsCard(AppIcons.Subtitles, "Subtítulos y audio") {
                 SettingsRow("Idioma preferido", value = languagesLabel(s.languages), divider = false, icon = AppIcons.Audio, onClick = { sheet = SettingsSheet.LANGUAGE })
                 SettingsRow("Tamaño de los subtítulos", value = s.subtitleSize.label, icon = AppIcons.Subtitles, onClick = { sheet = SettingsSheet.SUBSIZE })
             }
-            SettingsCard(AppIcons.Image, "Fichas y spoilers", "Cómo se ven las fichas y qué esconder de lo no visto") {
+            SettingsCard(AppIcons.Image, "Fichas y spoilers") {
                 SettingsRow(
                     "Fondo de la temporada", divider = false, icon = AppIcons.Image,
                     subtitle = "En la ficha de una serie, el fondo cambia a la carátula de la temporada que miras",
@@ -157,7 +157,7 @@ fun SettingsScreen(nav: Nav) {
                     trailing = { AppSwitch(s.spoilerFree, { v -> scope.launch { c.prefs.setSpoilerFree(v) } }) },
                 )
             }
-            SettingsCard(AppIcons.Download, "Datos de internet", "TMDB, idiomas y lo que ocupa todo eso en el móvil") {
+            SettingsCard(AppIcons.Download, "Datos de internet") {
                 SettingsRow(
                     "Clave de TMDB", value = if (s.tmdbKey.isBlank()) "Falta" else "Puesta", divider = false, icon = AppIcons.Lock,
                     subtitle = "Para bajar carátulas, fondos y nombres de episodio", onClick = { sheet = SettingsSheet.TMDB_KEY },
@@ -180,7 +180,7 @@ fun SettingsScreen(nav: Nav) {
                     icon = AppIcons.Database, onClick = { sheet = SettingsSheet.CACHE },
                 )
             }
-            SettingsCard(AppIcons.Info, "Sobre la app", "Qué hago con tus archivos, créditos y versión") {
+            SettingsCard(AppIcons.Info, "Sobre la app") {
                 SettingsRow(
                     "Solo leo tus archivos", divider = false, chevron = false, icon = AppIcons.Lock,
                     subtitle = "Nunca muevo, renombro ni borro nada. Todo vive en este teléfono.",
@@ -288,30 +288,20 @@ fun languagesLabel(langs: List<String>): String {
     }
 }
 
-/**
- * Un tema de Ajustes: su rótulo con icono y de qué va, y debajo la tarjeta con sus filas.
- * La cabecera va fuera para que se lea como un separador entre bloques y no como una fila más.
- */
+/** Un tema de Ajustes: un rótulo chico con su icono y, debajo, la tarjeta con sus filas. */
 @Composable
 private fun SettingsCard(
     icon: ImageVector,
     title: String,
-    hint: String,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    val c = AppTheme.colors
     Row(
-        Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(32.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = c.accent, modifier = Modifier.size(17.dp))
-        }
-        Spacer(Modifier.width(11.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = DisplayS.copy(fontSize = 15.sp), color = c.textHi)
-            Text(hint, style = label(11.5f, 500), color = c.textFaint, modifier = Modifier.padding(top = 2.dp))
-        }
+        Icon(icon, null, tint = AppTheme.colors.accent, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(7.dp))
+        Overline(title)
     }
     SettingsGroup(content = content)
 }

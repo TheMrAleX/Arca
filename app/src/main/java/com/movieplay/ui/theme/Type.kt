@@ -8,6 +8,9 @@
 package com.movieplay.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -119,6 +122,15 @@ val TimeText = TextStyle(
     fontFamily = BodyFamily, fontWeight = FontWeight.Bold,
     fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum",
 )
+
+/**
+ * Sombra para el texto que va encima de una imagen (héroe, nombre de la app).
+ * Sin ella, un fondo claro —nieve, desierto, un plano sobreexpuesto— se come las letras.
+ */
+val OnArtShadow = Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 3f), blurRadius = 20f)
+
+/** El mismo estilo, pero legible sobre imagen. */
+fun TextStyle.onArt(): TextStyle = copy(shadow = OnArtShadow)
 
 val AppTypography = Typography(
     displayLarge = DisplayXl,

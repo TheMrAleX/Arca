@@ -75,6 +75,7 @@ import com.movieplay.ui.theme.AppIcons
 import com.movieplay.ui.theme.AppTheme
 import com.movieplay.ui.theme.DisplayL
 import com.movieplay.ui.theme.OverlineText
+import com.movieplay.ui.theme.onArt
 import com.movieplay.ui.theme.TimeText
 import com.movieplay.ui.util.Fmt
 import dev.chrisbanes.haze.hazeEffect
@@ -250,15 +251,16 @@ private fun HomePortrait(
 private fun HeroBlock(nav: Nav, hero: Hero, modifier: Modifier = Modifier, primaryText: String, compact: Boolean = false) {
     val c = AppTheme.colors
     Column(modifier) {
-        Text(hero.overline.uppercase(), style = OverlineText.copy(fontSize = 10.5.sp, letterSpacing = 0.17.em), color = c.accent)
+        Text(hero.overline.uppercase(), style = OverlineText.copy(fontSize = 10.5.sp, letterSpacing = 0.17.em).onArt(), color = c.accent)
         Spacer(Modifier.height(9.dp))
         Text(
-            hero.title, style = if (compact) DisplayL.copy(fontSize = 36.sp, lineHeight = 36.sp, letterSpacing = (-0.028).em) else DisplayL,
+            hero.title,
+            style = (if (compact) DisplayL.copy(fontSize = 36.sp, lineHeight = 36.sp, letterSpacing = (-0.028).em) else DisplayL).onArt(),
             color = c.textHi, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         if (!hero.subline.isNullOrEmpty()) {
             Spacer(Modifier.height(9.dp))
-            Text(hero.subline, style = label(12.5f, if (compact) 600 else 500), color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(hero.subline, style = label(12.5f, if (compact) 600 else 500).onArt(), color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (hero.progress != null) {
             Spacer(Modifier.height(14.dp))
@@ -267,8 +269,8 @@ private fun HeroBlock(nav: Nav, hero: Hero, modifier: Modifier = Modifier, prima
         if (hero.left != null || hero.right != null) {
             Spacer(Modifier.height(7.dp))
             Row(Modifier.then(if (compact) Modifier.width(330.dp) else Modifier.fillMaxWidth())) {
-                Text(hero.left ?: "", style = label(if (compact) 11f else 11.5f, 600), color = c.textMuted, modifier = Modifier.weight(1f))
-                if (hero.right != null) Text(hero.right, style = TimeText.copy(fontSize = if (compact) 11.sp else 11.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = c.textMuted)
+                Text(hero.left ?: "", style = label(if (compact) 11f else 11.5f, 600).onArt(), color = c.textMuted, modifier = Modifier.weight(1f))
+                if (hero.right != null) Text(hero.right, style = TimeText.copy(fontSize = if (compact) 11.sp else 11.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold).onArt(), color = c.textMuted)
             }
         }
         Spacer(Modifier.height(if (compact) 15.dp else 16.dp))
@@ -285,7 +287,7 @@ private fun HeroBlock(nav: Nav, hero: Hero, modifier: Modifier = Modifier, prima
         }
         if (!hero.description.isNullOrBlank()) {
             Text(
-                hero.description, style = label(13f, 500).copy(lineHeight = 19.sp), color = Color(0xFFB9BFC8),
+                hero.description, style = label(13f, 500).copy(lineHeight = 19.sp).onArt(), color = Color(0xFFB9BFC8),
                 maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp),
             )
         }

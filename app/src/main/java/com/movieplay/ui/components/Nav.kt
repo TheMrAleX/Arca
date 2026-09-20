@@ -27,8 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +42,7 @@ import com.movieplay.R
 import com.movieplay.ui.theme.AppIcons
 import com.movieplay.ui.theme.AppTheme
 import com.movieplay.ui.theme.DisplayFamily
+import com.movieplay.ui.theme.OnArtShadow
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -130,12 +133,20 @@ fun SideRail(
     }
 }
 
+/** Borde y play de acento sobre el mismo degradado que el avatar: hueco se perdía en cuanto el fondo era claro. */
 @Composable
 fun AppLogo(size: Dp = 28.dp, radius: Dp = 9.dp) {
-    val accent = AppTheme.colors.accent
+    val c = AppTheme.colors
     val shape = RoundedCornerShape(radius)
-    Box(Modifier.size(size).clip(shape).border(1.5.dp, accent, shape), contentAlignment = Alignment.Center) {
-        Icon(AppIcons.PlaySmall, null, tint = accent, modifier = Modifier.size(size / 2))
+    Box(
+        Modifier.size(size)
+            .shadow(6.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+            .clip(shape)
+            .cssGradient(150f, lerp(c.accent, AvatarBase, 0.62f), AvatarBase)
+            .border(1.5.dp, c.accent, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(AppIcons.PlaySmall, null, tint = c.accent, modifier = Modifier.size(size / 2))
     }
 }
 
@@ -143,7 +154,10 @@ fun AppLogo(size: Dp = 28.dp, radius: Dp = 9.dp) {
 fun AppName(size: Float = 16f) {
     Text(
         androidx.compose.ui.res.stringResource(R.string.app_name),
-        style = TextStyle(fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = size.sp, letterSpacing = (-0.015).em),
+        style = TextStyle(
+            fontFamily = DisplayFamily, fontWeight = FontWeight.ExtraBold, fontSize = size.sp,
+            letterSpacing = (-0.015).em, shadow = OnArtShadow,
+        ),
         color = AppTheme.colors.textPrimary,
     )
 }
