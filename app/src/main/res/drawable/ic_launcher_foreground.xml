@@ -6,26 +6,17 @@
   la rejilla de 108 para que la diagonal de la marca (39,6) quepa en el círculo seguro de radio
   33 del icono adaptativo: a tamaño completo las esquinas de las barras se comían las máscaras
   redondas.
-
-  Cada barra va en su grupo, con el pivote en el borde izquierdo, porque el splash las estira
-  y las encoge desde ahí (ver ic_splash.xml). Los grupos no cambian nada de cómo se pinta.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:name="bar1" android:pivotX="34.31" android:pivotY="36.94">
-        <path
-            android:pathData="M34.31,32.12h39.39a4.82,4.82 0 0 1 0,9.63h-39.39a4.82,4.82 0 0 1 0,-9.63z"
-            android:fillColor="#F4F4F1" />
-    </group>
-    <group android:name="bar2" android:pivotX="34.31" android:pivotY="54.01">
-        <path
-            android:pathData="M34.31,49.19h25.39a4.82,4.82 0 0 1 0,9.63h-25.39a4.82,4.82 0 0 1 0,-9.63z"
-            android:fillColor="#F4F4F1" />
-    </group>
-    <group android:name="bar3" android:pivotX="34.31" android:pivotY="71.08">
-        <path
-            android:pathData="M34.31,66.26h11.38a4.82,4.82 0 0 1 0,9.63h-11.38a4.82,4.82 0 0 1 0,-9.63z"
-            android:fillColor="#F4F4F1" />
-    </group>
+    <path
+        android:pathData="M34.31,32.12h39.39a4.82,4.82 0 0 1 0,9.63h-39.39a4.82,4.82 0 0 1 0,-9.63z"
+        android:fillColor="#F4F4F1" />
+    <path
+        android:pathData="M34.31,49.19h25.39a4.82,4.82 0 0 1 0,9.63h-25.39a4.82,4.82 0 0 1 0,-9.63z"
+        android:fillColor="#F4F4F1" />
+    <path
+        android:pathData="M34.31,66.26h11.38a4.82,4.82 0 0 1 0,9.63h-11.38a4.82,4.82 0 0 1 0,-9.63z"
+        android:fillColor="#F4F4F1" />
 </vector>
