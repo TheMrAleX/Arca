@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Marca del diseño: cuadrado redondeado con borde accent y triángulo de play. Rejilla de 108 con zona segura de 66. -->
+<!--
+  La marca de Arca: tres barras que menguan, como los estantes de un arca.
+
+  Viene de logos_svg/arca-app-icon.svg, que está en una rejilla de 1024. Aquí va a 0,83 sobre
+  la rejilla de 108 para que la diagonal de la marca (39,6) quepa en el círculo seguro de radio
+  33 del icono adaptativo: a tamaño completo las esquinas de las barras se comían las máscaras
+  redondas.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path
-        android:pathData="M42,32h24a10,10 0,0 1,10 10v24a10,10 0,0 1,-10 10h-24a10,10 0,0 1,-10 -10v-24a10,10 0,0 1,10 -10z"
-        android:strokeWidth="3.2"
-        android:strokeColor="#8B9CFF"
-        android:fillColor="#00000000" />
+        android:pathData="M34.31,32.12h39.39a4.82,4.82 0 0 1 0,9.63h-39.39a4.82,4.82 0 0 1 0,-9.63z"
+        android:fillColor="#F4F4F1" />
     <path
-        android:pathData="M48.5,43.5v21l17,-10.5z"
-        android:fillColor="#8B9CFF" />
+        android:pathData="M34.31,49.19h25.39a4.82,4.82 0 0 1 0,9.63h-25.39a4.82,4.82 0 0 1 0,-9.63z"
+        android:fillColor="#F4F4F1" />
+    <path
+        android:pathData="M34.31,66.26h11.38a4.82,4.82 0 0 1 0,9.63h-11.38a4.82,4.82 0 0 1 0,-9.63z"
+        android:fillColor="#F4F4F1" />
 </vector>

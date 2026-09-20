@@ -11,10 +11,10 @@ case "$MODE" in
   release) ./gradlew installRelease ;;
   *) echo "Uso: $0 [debug|release]"; exit 1 ;;
 esac
-"$ADB" shell am start -n com.movieplay/.MainActivity >/dev/null
+"$ADB" shell am start -n com.themralex.arca/.MainActivity >/dev/null
 sleep 1
-PID=$("$ADB" shell pidof com.movieplay || true)
+PID=$("$ADB" shell pidof com.themralex.arca || true)
 if [ -n "$PID" ]; then
-  echo "── logs de MoviePlay (Ctrl+C para salir; la app sigue abierta) ──"
+  echo "── logs de Arca (Ctrl+C para salir; la app sigue abierta) ──"
   exec "$ADB" logcat --pid="$PID" -v color
 fi

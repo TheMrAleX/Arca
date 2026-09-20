@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.MoviePlay" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Arca" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorBackground">@color/bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -8,13 +8,13 @@
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <style name="Theme.MoviePlay.Splash" parent="Theme.SplashScreen">
+    <style name="Theme.Arca.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="postSplashScreenTheme">@style/Theme.MoviePlay</item>
+        <item name="postSplashScreenTheme">@style/Theme.Arca</item>
     </style>
 
-    <style name="Theme.MoviePlay.Player" parent="Theme.MoviePlay">
+    <style name="Theme.Arca.Player" parent="Theme.Arca">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
 </resources>

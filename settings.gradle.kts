@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "MoviePlay"
+rootProject.name = "Arca"
 include(":app")

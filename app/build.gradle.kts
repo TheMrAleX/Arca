@@ -21,15 +21,15 @@ val tmdbKey = rootProject.file("local.properties").takeIf { it.exists() }
 val splitPerAbi = providers.gradleProperty("splitPerAbi").isPresent
 
 android {
-    namespace = "com.movieplay"
+    namespace = "com.themralex.arca"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.movieplay"
+        applicationId = "com.themralex.arca"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
         buildConfigField("String", "TMDB_KEY", "\"$tmdbKey\"")
     }
 

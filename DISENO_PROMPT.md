@@ -1,4 +1,4 @@
-# Prompt de diseño — MoviePlay (centro multimedia local para Android)
+# Prompt de diseño — Arca (centro multimedia local para Android)
 
 > Copia todo lo que hay debajo de la línea y pégalo en la IA de diseño.
 
@@ -6,7 +6,7 @@
 
 ## 1. Qué es la app
 
-Diseña la interfaz completa de **MoviePlay**, una app Android que funciona como centro multimedia para archivos de vídeo **locales** (almacenados en el móvil, tablet o tarjeta SD). Es como Kodi, pero mucho más fácil de usar y con la estética de una plataforma de streaming moderna (estilo Netflix / Apple TV / Disney+), sin copiar ninguna marca.
+Diseña la interfaz completa de **Arca**, una app Android que funciona como centro multimedia para archivos de vídeo **locales** (almacenados en el móvil, tablet o tarjeta SD). Es como Kodi, pero mucho más fácil de usar y con la estética de una plataforma de streaming moderna (estilo Netflix / Apple TV / Disney+), sin copiar ninguna marca.
 
 Cómo funciona:
 - El usuario añade carpetas y le dice a la app si cada una contiene **Películas** o **Series**.

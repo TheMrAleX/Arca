@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:name=".MoviePlayApp"
+        android:name=".ArcaApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -15,12 +15,12 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.MoviePlay">
+        android:theme="@style/Theme.Arca">
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.MoviePlay.Splash"
+            android:theme="@style/Theme.Arca.Splash"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
             <intent-filter>
@@ -32,7 +32,7 @@
         <activity
             android:name=".player.PlayerActivity"
             android:exported="true"
-            android:theme="@style/Theme.MoviePlay.Player"
+            android:theme="@style/Theme.Arca.Player"
             android:launchMode="singleTop"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
