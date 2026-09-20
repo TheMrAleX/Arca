@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Vuelta a la posición natural con un 4 % de pasada de largo, para que la barra no frene en seco.
+  Solo la usan las barras que se estiran: al volver se quedan un pelín más cortas de la cuenta,
+  que siempre cabe. La barra larga vuelve sin pasarse, porque en reposo ya está justo en el borde
+  del círculo seguro.
+-->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:pathData="M 0,0 C 0.25,0.1 0.25,1.04 0.55,1.04 C 0.78,1.04 0.9,1 1,1" />
