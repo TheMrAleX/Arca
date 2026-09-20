@@ -53,6 +53,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
@@ -143,6 +144,7 @@ fun PlayerScreen(model: PlayerModel, inPip: Boolean, onBack: () -> Unit, onRotat
     var panel by remember { mutableStateOf(Panel.NONE) }
     var interaction by remember { mutableLongStateOf(0L) }
     var flash by remember { mutableStateOf<String?>(null) }
+    val settings by model.prefs.collectAsState()
     val ctx = LocalContext.current
 
     fun touch() { interaction = System.currentTimeMillis() }
@@ -178,7 +180,7 @@ fun PlayerScreen(model: PlayerModel, inPip: Boolean, onBack: () -> Unit, onRotat
                     onRotate = if (forcedLandscape) onRotate else null, onInteract = ::touch,
                 )
             }
-            if (!controls && !locked && model.nextCountdown == null) {
+            if (settings.playerProgressBar && !controls && !locked && model.nextCountdown == null) {
                 // Una línea de progreso mínima cuando no hay controles.
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
                     val f = if (model.durationMs > 0) model.positionMs.toFloat() / model.durationMs else 0f

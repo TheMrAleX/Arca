@@ -94,12 +94,15 @@ fun FoldersScreen(nav: Nav, embedded: Boolean = false, header: (@Composable () -
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item {
-            if (header != null) header()
-            else BackBar("Carpetas", nav::back) {
-                RoundIcon(
-                    AppIcons.Plus, "Añadir carpeta", add, size = 40.dp, iconSize = 18.dp, glass = true, tint = AppTheme.colors.textPrimary,
-                )
+        // Dentro de la biblioteca la cabecera ya la pone ella: aquí no va ninguna.
+        if (header != null || !embedded) {
+            item {
+                if (header != null) header()
+                else BackBar("Carpetas", nav::back) {
+                    RoundIcon(
+                        AppIcons.Plus, "Añadir carpeta", add, size = 40.dp, iconSize = 18.dp, glass = true, tint = AppTheme.colors.textPrimary,
+                    )
+                }
             }
         }
         val pad = Modifier.padding(horizontal = if (embedded) 16.dp else 0.dp)

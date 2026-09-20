@@ -1,10 +1,19 @@
 package com.movieplay.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +40,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -252,6 +265,47 @@ fun SegmentedTabs(
     }
 }
 
+/**
+ * Secciones que se pasan como páginas: deslizar de lado se va a la de al lado y la que entra
+ * lo hace por su lado. El arrastre se coge en el contenedor y solo cuando es claramente
+ * horizontal, así las listas de dentro siguen desplazándose a lo suyo.
+ */
+@Composable
+fun SwipeSections(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    count: Int,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable (Int) -> Unit,
+) {
+    val threshold = with(LocalDensity.current) { 56.dp.toPx() }
+    val drag = remember { mutableFloatStateOf(0f) }
+    val swipe = if (!enabled) Modifier else Modifier.pointerInput(selected, count) {
+        detectHorizontalDragGestures(
+            onDragStart = { drag.floatValue = 0f },
+            onDragCancel = { drag.floatValue = 0f },
+            onDragEnd = {
+                val step = if (drag.floatValue <= -threshold) 1 else if (drag.floatValue >= threshold) -1 else 0
+                val next = selected + step
+                if (step != 0 && next in 0 until count) onSelect(next)
+                drag.floatValue = 0f
+            },
+        ) { _, amount -> drag.floatValue += amount }
+    }
+    AnimatedContent(
+        targetState = selected,
+        modifier = modifier.then(swipe),
+        transitionSpec = {
+            val forward = targetState > initialState
+            (slideInHorizontally(tween(230)) { w -> if (forward) w / 5 else -w / 5 } + fadeIn(tween(160)))
+                .togetherWith(slideOutHorizontally(tween(230)) { w -> if (forward) -w / 5 else w / 5 } + fadeOut(tween(140)))
+                .using(SizeTransform(clip = false))
+        },
+        label = "secciones",
+    ) { i -> content(i) }
+}
+
 @Composable
 fun AppSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
@@ -330,7 +384,7 @@ fun SettingsRow(
 fun Avatar(name: String, color: Long, modifier: Modifier = Modifier, size: Dp = 32.dp, fontSize: Float = 12.5f, onClick: (() -> Unit)? = null) {
     Box(
         modifier.size(size).clip(CircleShape)
-            .cssGradient(150f, Color(color), Color(0xFF1A2233))
+            .cssGradient(150f, Color(color), AvatarBase)
             .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
@@ -338,6 +392,9 @@ fun Avatar(name: String, color: Long, modifier: Modifier = Modifier, size: Dp = 
         Text(name.trim().take(1).uppercase().ifEmpty { "?" }, style = label(fontSize, 700), color = Color(0xFFE4E7EC))
     }
 }
+
+/** Fondo común del avatar y del logo: el pie oscuro de su degradado. */
+val AvatarBase = Color(0xFF1A2233)
 
 /** Colores de avatar para perfiles nuevos (primer color del par de la paleta, subido un punto). */
 val ProfileColors = listOf(0xFF4C3A70, 0xFF1F5C55, 0xFF6B3A2A, 0xFF22486B, 0xFF5A2A4C, 0xFF4A5A2A)

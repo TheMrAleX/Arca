@@ -32,6 +32,8 @@ data class Settings(
     val ignoreSamples: Boolean = true,
     val resume: Boolean = true,
     val autoNext: Boolean = true,
+    /** La rayita de progreso abajo del todo cuando los controles están escondidos. */
+    val playerProgressBar: Boolean = true,
     /** Esconde foto, título y sinopsis de los episodios que aún no has visto. */
     val spoilerFree: Boolean = false,
     /** Series que lo llevan puesto o quitado a mano (por `titleKey`); el resto sigue a [spoilerFree]. */
@@ -92,6 +94,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
         val ignoreSamples = booleanPreferencesKey("ignore_samples")
         val resume = booleanPreferencesKey("resume")
         val autoNext = booleanPreferencesKey("auto_next")
+        val playerProgressBar = booleanPreferencesKey("player_progress_bar")
         val spoilerFree = booleanPreferencesKey("spoiler_free")
         // "1:titleKey" = puesto a mano en esa serie; "0:titleKey" = quitado a mano.
         val spoilerShows = stringSetPreferencesKey("spoiler_shows")
@@ -116,6 +119,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
             ignoreSamples = p[K.ignoreSamples] ?: true,
             resume = p[K.resume] ?: true,
             autoNext = p[K.autoNext] ?: true,
+            playerProgressBar = p[K.playerProgressBar] ?: true,
             spoilerFree = p[K.spoilerFree] ?: false,
             spoilerShows = decodeFlags(p[K.spoilerShows]),
             seasonArt = p[K.seasonArt] ?: true,
@@ -144,6 +148,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
     suspend fun setIgnoreSamples(v: Boolean) = context.dataStore.edit { it[K.ignoreSamples] = v }
     suspend fun setResume(v: Boolean) = context.dataStore.edit { it[K.resume] = v }
     suspend fun setAutoNext(v: Boolean) = context.dataStore.edit { it[K.autoNext] = v }
+    suspend fun setPlayerProgressBar(v: Boolean) = context.dataStore.edit { it[K.playerProgressBar] = v }
     suspend fun setSpoilerFree(v: Boolean) = context.dataStore.edit { it[K.spoilerFree] = v }
 
     /** [v] a null: esa serie vuelve a seguir el ajuste general. */

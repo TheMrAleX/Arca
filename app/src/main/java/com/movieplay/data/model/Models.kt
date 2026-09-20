@@ -229,13 +229,17 @@ data class Show(
     val newestAdded: Long get() = episodes.maxOfOrNull { it.addedAt } ?: addedAt
 
     /**
-     * El episodio por el que seguir: el que está a medias, o el siguiente al último visto.
-     * Null si la serie no se ha empezado o ya está terminada.
+     * El episodio por el que seguir: el último que tocaste si aún no lo has visto entero, o el
+     * siguiente al último visto. Null si la serie no se ha empezado o ya está terminada.
+     *
+     * Ojo con el «si aún no lo has visto»: abrir un episodio y salir a los dos segundos deja
+     * fila de progreso con el tiempo a cero, que no cuenta como «a medias». Mirar solo eso
+     * hacía que cada vez que lo abrías saltara al siguiente.
      */
     val nextUp: Episode?
         get() {
             val last = episodes.filter { it.progress != null }.maxByOrNull { it.lastPlayed } ?: return null
-            if (last.progress?.inProgress == true) return last
+            if (!last.watched) return last
             val idx = episodes.indexOf(last)
             return episodes.drop(idx + 1).firstOrNull { !it.watched }
         }

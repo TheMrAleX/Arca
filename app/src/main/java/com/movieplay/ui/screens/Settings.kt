@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -88,7 +90,6 @@ fun SettingsScreen(nav: Nav) {
     val s by c.prefs.settings.collectAsStateWithLifecycle()
     val folders by c.repo.folders.collectAsStateWithLifecycle()
     val review by c.repo.reviewCount.collectAsStateWithLifecycle()
-    val profiles by c.repo.profiles.collectAsStateWithLifecycle()
     val profile by c.repo.currentProfile.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var sheet by remember { mutableStateOf(SettingsSheet.NONE) }
@@ -106,72 +107,89 @@ fun SettingsScreen(nav: Nav) {
             Avatar(profile?.name ?: "", profile?.color ?: 0xFF3A3F6BL, onClick = nav::profiles)
         }
         Column(Modifier.widthIn(max = 640.dp)) {
-            Group("Biblioteca") {
-                SettingsRow("Carpetas vigiladas", value = "${folders.size}", divider = false, onClick = nav::folders)
-                SettingsRow("Revisar coincidencias", badge = review, onClick = { nav.review() })
-                SettingsRow("Explorar al abrir la app", trailing = { AppSwitch(s.scanOnOpen, { v -> scope.launch { c.prefs.setScanOnOpen(v) } }) })
+            SettingsCard(AppIcons.Library, "Biblioteca", "Carpetas, exploración y qué acaba apareciendo") {
+                SettingsRow("Carpetas vigiladas", value = "${folders.size}", divider = false, icon = AppIcons.Folder, onClick = nav::folders)
+                SettingsRow("Revisar coincidencias", badge = review, icon = AppIcons.Question, onClick = { nav.review() })
                 SettingsRow(
-                    "Ignorar muestras y extras",
+                    "Explorar al abrir la app", icon = AppIcons.Refresh,
+                    trailing = { AppSwitch(s.scanOnOpen, { v -> scope.launch { c.prefs.setScanOnOpen(v) } }) },
+                )
+                SettingsRow(
+                    "Ignorar muestras y extras", icon = AppIcons.Filter,
+                    subtitle = "Trailers, «sample» y demás se quedan fuera de la biblioteca",
                     trailing = { AppSwitch(s.ignoreSamples, { v -> scope.launch { c.prefs.setIgnoreSamples(v); c.scanner.start() } }) },
                 )
-                SettingsRow(
-                    "Fondo de la temporada",
-                    subtitle = "En la ficha de una serie, el fondo cambia a la carátula de la temporada que miras",
-                    trailing = { AppSwitch(s.seasonArt, { v -> scope.launch { c.prefs.setSeasonArt(v) } }) },
-                )
-                SettingsRow(
-                    "Sin spoilers",
-                    subtitle = "Esconde foto, título y sinopsis de lo que no has visto. Serie a serie, en su menú «⋮»",
-                    trailing = { AppSwitch(s.spoilerFree, { v -> scope.launch { c.prefs.setSpoilerFree(v) } }) },
-                )
             }
-            Group("Reproducción") {
-                SettingsRow("Reanudar donde lo dejé", divider = false, trailing = { AppSwitch(s.resume, { v -> scope.launch { c.prefs.setResume(v) } }) })
-                SettingsRow("Siguiente episodio automático", trailing = { AppSwitch(s.autoNext, { v -> scope.launch { c.prefs.setAutoNext(v) } }) })
-                SettingsRow("Doble toque para saltar", value = "${s.skipSeconds} s", onClick = { sheet = SettingsSheet.SKIP })
+            SettingsCard(AppIcons.Play, "Reproducción", "Reanudar, saltos y qué se ve encima del vídeo") {
                 SettingsRow(
-                    "Decodificación",
+                    "Reanudar donde lo dejé", divider = false, icon = AppIcons.History,
+                    trailing = { AppSwitch(s.resume, { v -> scope.launch { c.prefs.setResume(v) } }) },
+                )
+                SettingsRow(
+                    "Siguiente episodio automático", icon = AppIcons.SkipNext,
+                    trailing = { AppSwitch(s.autoNext, { v -> scope.launch { c.prefs.setAutoNext(v) } }) },
+                )
+                SettingsRow("Doble toque para saltar", value = "${s.skipSeconds} s", icon = AppIcons.Forward10, onClick = { sheet = SettingsSheet.SKIP })
+                SettingsRow(
+                    "Barra de progreso", icon = AppIcons.Lines,
+                    subtitle = "La rayita de abajo del todo que sale cuando se esconden los controles",
+                    trailing = { AppSwitch(s.playerProgressBar, { v -> scope.launch { c.prefs.setPlayerProgressBar(v) } }) },
+                )
+                SettingsRow(
+                    "Decodificación", icon = AppIcons.Monitor,
                     value = if (s.decoder == DecoderMode.HARDWARE) "Hardware, con recurso a software" else "Siempre por software",
                     onClick = { sheet = SettingsSheet.DECODER },
                 )
             }
-            Group("Subtítulos y audio") {
-                SettingsRow("Idioma preferido", value = languagesLabel(s.languages), divider = false, onClick = { sheet = SettingsSheet.LANGUAGE })
-                SettingsRow("Tamaño de los subtítulos", value = s.subtitleSize.label, onClick = { sheet = SettingsSheet.SUBSIZE })
+            SettingsCard(AppIcons.Subtitles, "Subtítulos y audio", "Qué idioma elijo y de qué tamaño se ven") {
+                SettingsRow("Idioma preferido", value = languagesLabel(s.languages), divider = false, icon = AppIcons.Audio, onClick = { sheet = SettingsSheet.LANGUAGE })
+                SettingsRow("Tamaño de los subtítulos", value = s.subtitleSize.label, icon = AppIcons.Subtitles, onClick = { sheet = SettingsSheet.SUBSIZE })
             }
-            Group("Metadatos de internet") {
+            SettingsCard(AppIcons.Image, "Fichas y spoilers", "Cómo se ven las fichas y qué esconder de lo no visto") {
                 SettingsRow(
-                    "Clave de TMDB", value = if (s.tmdbKey.isBlank()) "Falta" else "Puesta", divider = false,
+                    "Fondo de la temporada", divider = false, icon = AppIcons.Image,
+                    subtitle = "En la ficha de una serie, el fondo cambia a la carátula de la temporada que miras",
+                    trailing = { AppSwitch(s.seasonArt, { v -> scope.launch { c.prefs.setSeasonArt(v) } }) },
+                )
+                SettingsRow(
+                    "Sin spoilers", icon = AppIcons.EyeOff,
+                    subtitle = "Esconde foto, título y sinopsis de lo que no has visto. Serie a serie, en su menú «⋮»",
+                    trailing = { AppSwitch(s.spoilerFree, { v -> scope.launch { c.prefs.setSpoilerFree(v) } }) },
+                )
+            }
+            SettingsCard(AppIcons.Download, "Datos de internet", "TMDB, idiomas y lo que ocupa todo eso en el móvil") {
+                SettingsRow(
+                    "Clave de TMDB", value = if (s.tmdbKey.isBlank()) "Falta" else "Puesta", divider = false, icon = AppIcons.Lock,
                     subtitle = "Para bajar carátulas, fondos y nombres de episodio", onClick = { sheet = SettingsSheet.TMDB_KEY },
                 )
-                SettingsRow("Idioma de los datos", value = com.movieplay.ui.components.metaLangName(s.metaLang), onClick = { sheet = SettingsSheet.META_LANG })
                 SettingsRow(
-                    "Series numeradas de corrido", value = absoluteModeLabel(s.absoluteMode),
+                    "Idioma de los datos", value = com.movieplay.ui.components.metaLangName(s.metaLang),
+                    icon = AppIcons.Lines, onClick = { sheet = SettingsSheet.META_LANG },
+                )
+                SettingsRow(
+                    "Series numeradas de corrido", value = absoluteModeLabel(s.absoluteMode), icon = AppIcons.Sort,
                     subtitle = "Anime y demás: tus archivos van 1 … 138 y TMDB los reparte en temporadas",
                     onClick = { sheet = SettingsSheet.ABSOLUTE },
                 )
                 SettingsRow(
                     "Borrar datos descargados", value = if (metaSize >= 0) Fmt.size(metaSize) else "…",
-                    onClick = { sheet = SettingsSheet.META_CLEAR },
+                    icon = AppIcons.Trash, onClick = { sheet = SettingsSheet.META_CLEAR },
                 )
-            }
-            Group("Almacenamiento") {
                 SettingsRow(
                     "Caché de carátulas y miniaturas", value = if (cache >= 0) Fmt.size(cache) else "…",
-                    divider = false, onClick = { sheet = SettingsSheet.CACHE },
+                    icon = AppIcons.Database, onClick = { sheet = SettingsSheet.CACHE },
                 )
-                SettingsRow("Perfiles y copia del progreso", value = Fmt.plural(profiles.size, "perfil", "perfiles"), onClick = nav::profiles)
             }
-            Group("Sobre la app") {
+            SettingsCard(AppIcons.Info, "Sobre la app", "Qué hago con tus archivos, créditos y versión") {
                 SettingsRow(
                     "Solo leo tus archivos", divider = false, chevron = false, icon = AppIcons.Lock,
                     subtitle = "Nunca muevo, renombro ni borro nada. Todo vive en este teléfono.",
                 )
                 SettingsRow(
-                    "Datos e imágenes de TMDB", chevron = false,
+                    "Datos e imágenes de TMDB", chevron = false, icon = AppIcons.Info,
                     subtitle = "Este producto usa la API de TMDB pero no está respaldado ni certificado por TMDB.",
                 )
-                SettingsRow("Versión", value = BuildConfig.VERSION_NAME, chevron = false)
+                SettingsRow("Versión", value = BuildConfig.VERSION_NAME, chevron = false, icon = AppIcons.Monitor)
             }
         }
         Spacer(Modifier.height(bottomBarSpace()))
@@ -270,9 +288,31 @@ fun languagesLabel(langs: List<String>): String {
     }
 }
 
+/**
+ * Un tema de Ajustes: su rótulo con icono y de qué va, y debajo la tarjeta con sus filas.
+ * La cabecera va fuera para que se lea como un separador entre bloques y no como una fila más.
+ */
 @Composable
-private fun Group(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Overline(title, Modifier.padding(top = 14.dp, bottom = 8.dp))
+private fun SettingsCard(
+    icon: ImageVector,
+    title: String,
+    hint: String,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val c = AppTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = c.accent, modifier = Modifier.size(17.dp))
+        }
+        Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = DisplayS.copy(fontSize = 15.sp), color = c.textHi)
+            Text(hint, style = label(11.5f, 500), color = c.textFaint, modifier = Modifier.padding(top = 2.dp))
+        }
+    }
     SettingsGroup(content = content)
 }
 

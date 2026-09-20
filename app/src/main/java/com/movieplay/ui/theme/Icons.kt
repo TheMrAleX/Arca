@@ -96,6 +96,12 @@ object AppIcons {
     val Trash = stroke("trash", 1.8f, "M4.5 7h15", "M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2", "M6.5 7l.8 11.6a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9L17.5 7")
     val Edit = stroke("edit", 1.8f, "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z", "M13.5 6.5l4 4")
     val Image = stroke("image", 1.7f, r(3f, 4.5f, 18f, 15f, 2.6f), "M4 17l4.8-4.8 3.2 3.2 2.6-2.6L20 16.5", c(9f, 9.5f, 1.4f))
+    val User = stroke("user", 1.8f, c(12f, 8f, 3.8f), "M4.8 20.2a7.6 7.6 0 0 1 14.4 0")
+    val Database = stroke(
+        "database", 1.7f,
+        "M4 6.5c0-1.4 3.6-2.5 8-2.5s8 1.1 8 2.5-3.6 2.5-8 2.5-8-1.1-8-2.5z",
+        "M4 6.5v11c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-11", "M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5",
+    )
 
     // --- reproducción
     val Play = fill("play", "M8 5.5v13l11-6.5z")

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -77,6 +78,7 @@ import com.movieplay.ui.components.PrimaryPill
 import com.movieplay.ui.components.ProgressLine
 import com.movieplay.ui.components.RoundIcon
 import com.movieplay.ui.components.SettingsGroup
+import com.movieplay.ui.components.Overline
 import com.movieplay.ui.components.SettingsRow
 import com.movieplay.ui.components.SheetContent
 import com.movieplay.ui.components.label
@@ -255,20 +257,24 @@ fun MovieScreen(nav: Nav, id: Long) {
     if (info) FileInfoSheet(id, { info = false }, onFix = { info = false; nav.review(fileId = id) })
     if (menu) {
         AppSheet({ menu = false }) {
-            SheetContent(movie.title) {
-                SettingsGroup {
-                    val watched = p?.watched == true
+            MenuSheet(movie.title) {
+                val watched = p?.watched == true
+                MenuGroup("Mi progreso", first = true) {
                     SettingsRow(if (watched) "Marcar como no vista" else "Marcar como vista", divider = false, icon = AppIcons.Check, onClick = {
                         menu = false; scope.launch { c.repo.setWatched(listOf(id), !watched) }
                     })
                     if (p?.inProgress == true) SettingsRow("Quitar de «Continuar»", icon = AppIcons.Close, onClick = {
                         menu = false; scope.launch { c.repo.removeFromContinue(id) }
                     })
-                    SettingsRow("Información del archivo", icon = AppIcons.Info, onClick = { menu = false; info = true })
+                }
+                MenuGroup("Carátulas y datos") {
                     MetaMenuRows(metaFlow, movie.metaLang) { menu = false }
                     SettingsRow("Cambiar carátula o fondo", icon = AppIcons.Image, onClick = { menu = false; art = true })
-                    SettingsRow("Corregir identificación", icon = AppIcons.Edit, onClick = { menu = false; nav.review(fileId = id) })
+                }
+                MenuGroup("El archivo") {
+                    SettingsRow("Información del archivo", divider = false, icon = AppIcons.Info, onClick = { menu = false; info = true })
                     SettingsRow("Ver la carpeta", icon = AppIcons.Folder, onClick = { menu = false; nav.folder(movie.folderId) })
+                    SettingsRow("Corregir identificación", icon = AppIcons.Edit, onClick = { menu = false; nav.review(fileId = id) })
                     SettingsRow("Ocultar de la biblioteca", icon = AppIcons.EyeOff, subtitle = "El archivo no se toca; solo deja de salir aquí", onClick = {
                         menu = false; scope.launch { c.repo.hideFile(id); nav.back() }
                     })
@@ -423,8 +429,8 @@ fun ShowScreen(nav: Nav, id: Long) {
 
     if (menu) {
         AppSheet({ menu = false }) {
-            SheetContent(show.title) {
-                SettingsGroup {
+            MenuSheet(show.title) {
+                MenuGroup("Mi progreso", first = true) {
                     SettingsRow(if (show.finished) "Marcar serie como no vista" else "Marcar serie como vista", divider = false, icon = AppIcons.Check, onClick = {
                         menu = false; scope.launch { c.repo.setWatched(show.episodes.map { it.id }, !show.finished) }
                     })
@@ -433,12 +439,14 @@ fun ShowScreen(nav: Nav, id: Long) {
                     SettingsRow(if (seasonDone) "Marcar T$season como no vista" else "Marcar T$season como vista", icon = AppIcons.Check, onClick = {
                         menu = false; scope.launch { c.repo.setWatched(seasonEps.map { it.id }, !seasonDone) }
                     })
-                    SettingsRow("Ver la carpeta", icon = AppIcons.Folder, onClick = {
-                        menu = false; show.episodes.firstOrNull()?.let { nav.folder(it.folderId) }
-                    })
+                }
+                MenuGroup("Carátulas y datos") {
+                    MetaMenuRows(metaFlow, show.metaLang) { menu = false }
                     SettingsRow("Cambiar carátula o fondo", icon = AppIcons.Image, onClick = { menu = false; art = true })
+                }
+                MenuGroup("Cómo se ve") {
                     SettingsRow(
-                        "Sin spoilers en esta serie", icon = AppIcons.EyeOff,
+                        "Sin spoilers en esta serie", divider = false, icon = AppIcons.EyeOff,
                         subtitle = "Esconde foto, título y sinopsis de lo que aún no has visto",
                         trailing = {
                             AppSwitch(settings.spoiler.on(show.titleKey), { v: Boolean ->
@@ -447,7 +455,11 @@ fun ShowScreen(nav: Nav, id: Long) {
                             })
                         },
                     )
-                    MetaMenuRows(metaFlow, show.metaLang) { menu = false }
+                }
+                MenuGroup("Los archivos") {
+                    SettingsRow("Ver la carpeta", divider = false, icon = AppIcons.Folder, onClick = {
+                        menu = false; show.episodes.firstOrNull()?.let { nav.folder(it.folderId) }
+                    })
                 }
             }
         }
@@ -531,15 +543,17 @@ private fun EpisodeSheet(
                     else -> PrimaryPill("Reproducir", { onPlay(true) }, Modifier.weight(1f), icon = AppIcons.Play)
                 }
             }
-            Spacer(Modifier.height(14.dp))
-            SettingsGroup {
+            Spacer(Modifier.height(6.dp))
+            MenuGroup("Mi progreso") {
                 if (hidden) SettingsRow("Enséñamelo de todos modos", divider = false, icon = AppIcons.Eye, onClick = { revealed = true })
                 SettingsRow(
                     if (e.watched) "Marcar como no visto" else "Marcar como visto",
                     divider = hidden, icon = AppIcons.Check, onClick = onWatched,
                 )
                 SettingsRow("Marcar como visto hasta aquí", icon = AppIcons.History, onClick = onWatchedUntil)
-                SettingsRow("Información del archivo", icon = AppIcons.Info, subtitle = e.fileName, onClick = onInfo)
+            }
+            MenuGroup("El archivo") {
+                SettingsRow("Información del archivo", divider = false, icon = AppIcons.Info, subtitle = e.fileName, onClick = onInfo)
                 SettingsRow("Corregir temporada o episodio", icon = AppIcons.Edit, onClick = onFix)
             }
         }
@@ -594,12 +608,30 @@ private fun ResumeRow(show: Show, e: Episode, onClick: () -> Unit) {
     }
 }
 
+/**
+ * El menú «⋮» de una ficha: mismo sitio de siempre, pero por temas. Lleva su propio scroll
+ * porque con los grupos ya no siempre cabe de una vez en pantallas cortas.
+ */
+@Composable
+private fun MenuSheet(title: String, content: @Composable ColumnScope.() -> Unit) {
+    SheetContent(title) {
+        Column(Modifier.verticalScroll(rememberScrollState()), content = content)
+    }
+}
+
+/** Un tema del menú: su rótulo y la tarjeta con sus filas. */
+@Composable
+private fun MenuGroup(title: String, first: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Overline(title, Modifier.padding(top = if (first) 0.dp else 16.dp, bottom = 8.dp))
+    SettingsGroup(content = content)
+}
+
 /** Filas del menú «⋮» para los metadatos de internet. */
 @Composable
 private fun MetaMenuRows(flow: MetaFlow, lang: String?, close: () -> Unit) {
     SettingsRow(
         if (lang == null) "Descargar carátulas y datos" else "Volver a descargar los datos",
-        icon = AppIcons.Download, subtitle = lang?.let { "Ahora en ${metaLangName(it).lowercase()}" },
+        divider = false, icon = AppIcons.Download, subtitle = lang?.let { "Ahora en ${metaLangName(it).lowercase()}" },
         onClick = { close(); flow.start() },
     )
     SettingsRow("Buscar en TMDB con otro nombre", icon = AppIcons.Search, onClick = { close(); flow.searchManually() })

@@ -121,6 +121,9 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     private val repo = c.repo
     private val settings get() = c.prefs.settings.value
 
+    /** Los ajustes en vivo, para lo que la pantalla tiene que mirar mientras se reproduce. */
+    val prefs: kotlinx.coroutines.flow.StateFlow<com.movieplay.data.Settings> get() = c.prefs.settings
+
     var player by mutableStateOf<ExoPlayer?>(null)
         private set
     var now by mutableStateOf<NowPlaying?>(null)
