@@ -328,7 +328,7 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val heldForTwoSeconds = withTimeoutOrNull(2_000L) {
+                    val heldForSpeedBoost = withTimeoutOrNull(700L) {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
                             if (!change.pressed || change.isConsumed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
@@ -336,7 +336,7 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
                             }
                         }
                     } == null
-                    if (heldForTwoSeconds && gs.enabled) {
+                    if (heldForSpeedBoost && gs.enabled) {
                         gs.onSpeedBoostStart()
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -790,7 +790,10 @@ private fun BoxScope.CommonOverlays(
     model: PlayerModel, locked: Boolean, controls: Boolean, flash: String?,
     onUnlock: () -> Unit, onBack: () -> Unit, landscape: Boolean,
 ) {
-    AnimatedVisibility(model.speedBoosting, Modifier.align(Alignment.Center), enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(
+        model.speedBoosting, Modifier.align(Alignment.TopCenter).padding(top = if (landscape) 36.dp else 18.dp),
+        enter = fadeIn(), exit = fadeOut(),
+    ) {
         SpeedBoostIndicator()
     }
     if (model.buffering && model.isPlaying.not() && model.player?.playWhenReady == true && !controls && model.error == null) {
@@ -835,12 +838,12 @@ private fun SpeedBoostIndicator() {
     val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier.clip(shape).background(Color.Black.copy(alpha = 0.72f)).border(1.dp, Color.White.copy(alpha = 0.16f), shape)
-            .padding(horizontal = 18.dp, vertical = 13.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(AppIcons.Speed, null, tint = Color.White, modifier = Modifier.size(23.dp))
-        Text("2×  »", style = label(19f, 800), color = Color.White)
+        Icon(AppIcons.Speed, null, tint = Color.White, modifier = Modifier.size(17.dp))
+        Text("2×  »", style = label(14f, 800), color = Color.White)
     }
 }
 
