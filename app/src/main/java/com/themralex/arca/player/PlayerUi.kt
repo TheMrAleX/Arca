@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -336,13 +337,19 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
                             }
                         }
                     } == null
-                    if (heldForSpeedBoost && gs.enabled) {
+                    if (heldForSpeedBoost && gs.enabled && gs.model.isPlaying) {
                         gs.onSpeedBoostStart()
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
+                        try {
+                            while (true) {
+                                // Antes del detector de toques: soltar no debe mostrar los controles.
+                                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                                change.consume()
+                                if (!change.pressed) break
+                            }
+                        } finally {
+                            // También al cancelarse este detector (giro, PiP o cambio de vista).
+                            gs.onSpeedBoostEnd()
                         }
-                        gs.onSpeedBoostEnd()
                     }
                 }
             }
