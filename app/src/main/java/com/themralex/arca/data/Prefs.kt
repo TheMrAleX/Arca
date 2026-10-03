@@ -31,6 +31,8 @@ data class Settings(
     val scanOnOpen: Boolean = true,
     val ignoreSamples: Boolean = true,
     val resume: Boolean = true,
+    /** Segundos que se vuelve atrás al continuar un vídeo. Cero = el punto exacto. */
+    val resumeRewindSeconds: Int = 3,
     val autoNext: Boolean = true,
     /** La rayita de progreso abajo del todo cuando los controles están escondidos. */
     val playerProgressBar: Boolean = true,
@@ -93,6 +95,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
         val scanOnOpen = booleanPreferencesKey("scan_on_open")
         val ignoreSamples = booleanPreferencesKey("ignore_samples")
         val resume = booleanPreferencesKey("resume")
+        val resumeRewindSeconds = intPreferencesKey("resume_rewind_seconds")
         val autoNext = booleanPreferencesKey("auto_next")
         val playerProgressBar = booleanPreferencesKey("player_progress_bar")
         val spoilerFree = booleanPreferencesKey("spoiler_free")
@@ -118,6 +121,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
             scanOnOpen = p[K.scanOnOpen] ?: true,
             ignoreSamples = p[K.ignoreSamples] ?: true,
             resume = p[K.resume] ?: true,
+            resumeRewindSeconds = p[K.resumeRewindSeconds] ?: 3,
             autoNext = p[K.autoNext] ?: true,
             playerProgressBar = p[K.playerProgressBar] ?: true,
             spoilerFree = p[K.spoilerFree] ?: false,
@@ -147,6 +151,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
     suspend fun setScanOnOpen(v: Boolean) = context.dataStore.edit { it[K.scanOnOpen] = v }
     suspend fun setIgnoreSamples(v: Boolean) = context.dataStore.edit { it[K.ignoreSamples] = v }
     suspend fun setResume(v: Boolean) = context.dataStore.edit { it[K.resume] = v }
+    suspend fun setResumeRewindSeconds(v: Int) = context.dataStore.edit { it[K.resumeRewindSeconds] = v.coerceIn(0, 10) }
     suspend fun setAutoNext(v: Boolean) = context.dataStore.edit { it[K.autoNext] = v }
     suspend fun setPlayerProgressBar(v: Boolean) = context.dataStore.edit { it[K.playerProgressBar] = v }
     suspend fun setSpoilerFree(v: Boolean) = context.dataStore.edit { it[K.spoilerFree] = v }
@@ -190,6 +195,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
         p[K.scanOnOpen] = c.scanOnOpen
         p[K.ignoreSamples] = c.ignoreSamples
         p[K.resume] = c.resume
+        p[K.resumeRewindSeconds] = c.resumeRewindSeconds
         p[K.autoNext] = c.autoNext
         p[K.playerProgressBar] = c.playerProgressBar
         p[K.spoilerFree] = c.spoilerFree

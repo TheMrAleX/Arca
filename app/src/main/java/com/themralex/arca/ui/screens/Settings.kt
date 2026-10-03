@@ -78,7 +78,9 @@ import kotlinx.coroutines.withContext
 
 private val LanguageChoices = listOf("es", "en", "fr", "de", "it", "pt", "ca", "ja", "ko")
 
-private enum class SettingsSheet { NONE, DECODER, LANGUAGE, CACHE, SUBSIZE, SKIP, TMDB_KEY, META_LANG, META_CLEAR, ABSOLUTE }
+private enum class SettingsSheet { NONE, DECODER, LANGUAGE, CACHE, SUBSIZE, SKIP, RESUME_REWIND, TMDB_KEY, META_LANG, META_CLEAR, ABSOLUTE }
+
+private val ResumeRewindChoices = listOf(10, 5, 3, 0)
 
 @Composable
 fun SettingsScreen(nav: Nav) {
@@ -125,6 +127,11 @@ fun SettingsScreen(nav: Nav) {
                 SettingsRow(
                     "Reanudar donde lo dejé", divider = false, icon = AppIcons.History,
                     trailing = { AppSwitch(s.resume, { v -> scope.launch { c.prefs.setResume(v) } }) },
+                )
+                SettingsRow(
+                    "Al reanudar", value = resumeRewindLabel(s.resumeRewindSeconds), icon = AppIcons.Replay10,
+                    subtitle = "Empieza un poco antes para volver a situarte",
+                    onClick = { sheet = SettingsSheet.RESUME_REWIND },
                 )
                 SettingsRow(
                     "Siguiente episodio automático", icon = AppIcons.SkipNext,
@@ -225,6 +232,16 @@ fun SettingsScreen(nav: Nav) {
         SettingsSheet.SKIP -> ChoiceSheet(
             "Doble toque para saltar", listOf(5, 10, 15, 30).map { "$it segundos" to null }, listOf(5, 10, 15, 30).indexOf(s.skipSeconds), { sheet = SettingsSheet.NONE },
         ) { i -> scope.launch { c.prefs.setSkipSeconds(listOf(5, 10, 15, 30)[i]) }; sheet = SettingsSheet.NONE }
+        SettingsSheet.RESUME_REWIND -> ChoiceSheet(
+            "Al reanudar",
+            listOf(
+                "10 segundos antes" to null,
+                "5 segundos antes" to null,
+                "3 segundos antes" to "Recomendado para retomar el hilo",
+                "Justo donde lo dejé" to null,
+            ),
+            ResumeRewindChoices.indexOf(s.resumeRewindSeconds).coerceAtLeast(0), { sheet = SettingsSheet.NONE },
+        ) { i -> scope.launch { c.prefs.setResumeRewindSeconds(ResumeRewindChoices[i]) }; sheet = SettingsSheet.NONE }
         SettingsSheet.LANGUAGE -> LanguageSheet(s.languages, { sheet = SettingsSheet.NONE }) { langs ->
             scope.launch { c.prefs.setLanguages(langs) }; sheet = SettingsSheet.NONE
         }
@@ -278,6 +295,11 @@ fun absoluteModeLabel(mode: AbsoluteMode): String = when (mode) {
     AbsoluteMode.ASK -> "Preguntar"
     AbsoluteMode.DATA -> "Solo los datos"
     AbsoluteMode.RENUMBER -> "Renumerar"
+}
+
+fun resumeRewindLabel(seconds: Int): String = when (seconds) {
+    0 -> "Justo donde lo dejé"
+    else -> "$seconds s antes"
 }
 
 fun languagesLabel(langs: List<String>): String {

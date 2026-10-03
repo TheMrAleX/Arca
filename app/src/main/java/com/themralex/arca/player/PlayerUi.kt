@@ -21,6 +21,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -53,6 +55,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,8 +85,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -123,6 +128,7 @@ import com.themralex.arca.ui.theme.MonoText
 import com.themralex.arca.ui.theme.TimeText
 import com.themralex.arca.ui.util.Fmt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 private enum class Panel { NONE, SUBS, AUDIO, SPEED }
 
@@ -146,6 +152,11 @@ fun PlayerScreen(model: PlayerModel, inPip: Boolean, onBack: () -> Unit, onRotat
     var flash by remember { mutableStateOf<String?>(null) }
     val settings by model.prefs.collectAsState()
     val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+
+    DisposableEffect(model) {
+        onDispose { model.stopSpeedBoost() }
+    }
 
     fun touch() { interaction = System.currentTimeMillis() }
 
@@ -168,6 +179,14 @@ fun PlayerScreen(model: PlayerModel, inPip: Boolean, onBack: () -> Unit, onRotat
         model, enabled = !locked && model.error == null,
         onTap = { controls = !controls; touch() },
         onFlash = { flash = it },
+        onSpeedBoostStart = {
+            if (model.isPlaying) {
+                controls = false
+                model.startSpeedBoost()
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        },
+        onSpeedBoostEnd = model::stopSpeedBoost,
     )
 
     if (landscape) {
@@ -286,6 +305,8 @@ private class PlayerGestures(
     val enabled: Boolean,
     val onTap: () -> Unit,
     val onFlash: (String) -> Unit,
+    val onSpeedBoostStart: () -> Unit,
+    val onSpeedBoostEnd: () -> Unit,
 )
 
 private data class DragState(val mode: DragMode, val value: Float, val seekTarget: Long = 0)
@@ -304,6 +325,27 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
 
     Box(
         modifier
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val heldForTwoSeconds = withTimeoutOrNull(2_000L) {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
+                            if (!change.pressed || change.isConsumed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                                return@withTimeoutOrNull false
+                            }
+                        }
+                    } == null
+                    if (heldForTwoSeconds && gs.enabled) {
+                        gs.onSpeedBoostStart()
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                        }
+                        gs.onSpeedBoostEnd()
+                    }
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { gs.onTap() },
@@ -748,6 +790,9 @@ private fun BoxScope.CommonOverlays(
     model: PlayerModel, locked: Boolean, controls: Boolean, flash: String?,
     onUnlock: () -> Unit, onBack: () -> Unit, landscape: Boolean,
 ) {
+    AnimatedVisibility(model.speedBoosting, Modifier.align(Alignment.Center), enter = fadeIn(), exit = fadeOut()) {
+        SpeedBoostIndicator()
+    }
     if (model.buffering && model.isPlaying.not() && model.player?.playWhenReady == true && !controls && model.error == null) {
         SpinRing(Modifier.align(Alignment.Center), size = 44.dp)
     }
@@ -782,6 +827,20 @@ private fun BoxScope.CommonOverlays(
             it, style = label(13f, 700), color = Color.White,
             modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 14.dp, vertical = 8.dp),
         )
+    }
+}
+
+@Composable
+private fun SpeedBoostIndicator() {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier.clip(shape).background(Color.Black.copy(alpha = 0.72f)).border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+            .padding(horizontal = 18.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Icon(AppIcons.Speed, null, tint = Color.White, modifier = Modifier.size(23.dp))
+        Text("2×  »", style = label(19f, 800), color = Color.White)
     }
 }
 

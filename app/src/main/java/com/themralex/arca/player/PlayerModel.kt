@@ -148,6 +148,8 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
         private set
     var speed by mutableFloatStateOf(1f)
         private set
+    var speedBoosting by mutableStateOf(false)
+        private set
     var resize by mutableStateOf(Resize.FIT)
     var error by mutableStateOf<PlayError?>(null)
         private set
@@ -178,6 +180,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     private var savedSubtitle: String? = null
     private var ticker: Job? = null
     private var lastSave = 0L
+    private var speedBeforeBoost = 1f
     /** Se llama cuando termina todo y no hay nada más que ver. */
     var onFinished: (() -> Unit)? = null
 
@@ -341,7 +344,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
             setDelay(progress?.subtitleDelayMs ?: 0, persist = false)
             val start = if (!fromStart && settings.resume && progress != null && !progress.watched &&
                 (f.durationMs == 0L || progress.positionMs < f.durationMs - 15_000)
-            ) progress.positionMs else 0L
+            ) resumeStartPosition(progress.positionMs, settings.resumeRewindSeconds) else 0L
             val subs = withContext(Dispatchers.IO) { repo.db.files().subtitlesOf(fileId) }
             extraSubs = subs.mapNotNull { s -> subtitleConfig(Uri.parse(s.uri), s.name, s.subtitleLang, s.subtitleForced, "ext:${s.id}") }.toMutableList()
             play(start)
@@ -596,6 +599,20 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
         player?.setPlaybackSpeed(v)
     }
 
+    /** Acelera temporalmente sin reconstruir el reproductor ni cambiar sus pistas o búfer. */
+    fun startSpeedBoost() {
+        if (speedBoosting) return
+        speedBeforeBoost = speed
+        speedBoosting = true
+        changeSpeed(2f)
+    }
+
+    fun stopSpeedBoost() {
+        if (!speedBoosting) return
+        speedBoosting = false
+        changeSpeed(speedBeforeBoost)
+    }
+
     fun cycleResize() {
         resize = Resize.entries[(resize.ordinal + 1) % Resize.entries.size]
     }
@@ -783,6 +800,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        stopSpeedBoost()
         saveNow()
         releasePlayer()
     }
@@ -801,3 +819,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     val videoCodecLabel: String?
         get() = now?.file?.let { f -> listOfNotNull(f.videoCodec, f.bitDepth.takeIf { it > 8 }?.let { "$it bits" }).joinToString(" ").ifEmpty { null } }
 }
+
+/** Posición inicial al continuar, sin permitir que un retroceso cruce el principio del vídeo. */
+internal fun resumeStartPosition(savedPositionMs: Long, rewindSeconds: Int): Long =
+    (savedPositionMs - rewindSeconds.coerceAtLeast(0) * 1_000L).coerceAtLeast(0L)

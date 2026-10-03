@@ -109,6 +109,7 @@ data class Backup(
         val scanOnOpen: Boolean = true,
         val ignoreSamples: Boolean = true,
         val resume: Boolean = true,
+        val resumeRewindSeconds: Int = 3,
         val autoNext: Boolean = true,
         val playerProgressBar: Boolean = true,
         val spoilerFree: Boolean = false,
@@ -124,6 +125,7 @@ data class Backup(
         companion object {
             fun of(s: Settings) = SettingsCopy(
                 scanOnOpen = s.scanOnOpen, ignoreSamples = s.ignoreSamples, resume = s.resume,
+                resumeRewindSeconds = s.resumeRewindSeconds,
                 autoNext = s.autoNext, playerProgressBar = s.playerProgressBar, spoilerFree = s.spoilerFree,
                 seasonArt = s.seasonArt, absoluteMode = s.absoluteMode.name, decoder = s.decoder.name,
                 languages = s.languages, subtitleSize = s.subtitleSize.name, skipSeconds = s.skipSeconds,
