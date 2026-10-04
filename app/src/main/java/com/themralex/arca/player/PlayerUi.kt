@@ -319,6 +319,7 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
     val audio = remember { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVol = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     var drag by remember { mutableStateOf<DragState?>(null) }
+    var boostedGesture by remember { mutableStateOf(false) }
     val gs by rememberUpdatedState(g)
     val skip = remember { (ctx.applicationContext as com.themralex.arca.ArcaApp).container.prefs.settings.value.skipSeconds }
     var sideFlash by remember { mutableStateOf<Pair<Boolean, Int>?>(null) }
@@ -329,6 +330,7 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    boostedGesture = false
                     val heldForSpeedBoost = withTimeoutOrNull(700L) {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull false
@@ -338,6 +340,8 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
                         }
                     } == null
                     if (heldForSpeedBoost && gs.enabled && gs.model.isPlaying) {
+                        boostedGesture = true
+                        drag = null
                         gs.onSpeedBoostStart()
                         try {
                             while (true) {
@@ -379,6 +383,10 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
                 var acc = Offset.Zero
                 detectDragGestures(
                     onDragStart = { o ->
+                        if (boostedGesture) {
+                            drag = null
+                            return@detectDragGestures
+                        }
                         acc = Offset.Zero
                         startPos = gs.model.positionMs
                         val left = o.x < size.width / 2f
@@ -388,11 +396,16 @@ private fun GestureLayer(g: PlayerGestures, modifier: Modifier) {
                     },
                     onDragEnd = {
                         val d = drag
-                        if (d?.mode == DragMode.SEEK) gs.model.seekTo(d.seekTarget)
+                        if (!boostedGesture && d?.mode == DragMode.SEEK) gs.model.seekTo(d.seekTarget)
                         drag = null
                     },
                     onDragCancel = { drag = null },
                     onDrag = { change, amount ->
+                        if (boostedGesture) {
+                            drag = null
+                            change.consume()
+                            return@detectDragGestures
+                        }
                         if (!gs.enabled) return@detectDragGestures
                         change.consume()
                         acc += amount
