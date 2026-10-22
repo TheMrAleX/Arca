@@ -199,7 +199,7 @@ data class SearchHistoryEntity(
 )
 
 /**
- * Metadatos descargados de TMDB. Van aparte de películas/series porque esas se reconstruyen
+ * Metadatos descargados de internet. Van aparte de películas/series porque esas se reconstruyen
  * en cada exploración; la clave es estable: "tv:<clave>", "ep:<clave>|T|E", "movie:<clave>|<año>".
  * Las imágenes son rutas locales (se descargan una vez y funcionan sin conexión).
  */
@@ -219,9 +219,12 @@ data class MetaEntity(
     val runtimeMin: Int? = null,
     /** Solo en la fila de una serie: "1:27,2:27,…", los episodios que TMDB da a cada temporada. */
     val seasonCounts: String? = null,
+    /** Fuentes alternativas usadas para los episodios y enlaces necesarios para atribuirlas. */
+    val episodeSource: String? = null,
+    val episodeSourceUrl: String? = null,
+    val episodeStructureUrl: String? = null,
     /** Carátula y fondo elegidos a mano entre los alternativos: mandan sobre todo lo demás. */
     val posterPick: String? = null,
     val backdropPick: String? = null,
     val updatedAt: Long = System.currentTimeMillis(),
 )
-

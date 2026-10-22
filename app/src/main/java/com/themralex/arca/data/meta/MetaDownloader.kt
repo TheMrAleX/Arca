@@ -73,6 +73,7 @@ class MetaDownloader(
     private val rebuildLibrary: suspend () -> Unit = {},
 ) {
     private val dir = File(context.filesDir, "meta").apply { mkdirs() }
+    private val episodeSources = EpisodeSources()
     private val _state = MutableStateFlow<Map<String, MetaProgress>>(emptyMap())
     val state: StateFlow<Map<String, MetaProgress>> = _state
     private val jobs = HashMap<String, Job>()
@@ -219,10 +220,26 @@ class MetaDownloader(
             return
         }
 
+        // Caso inverso: tus archivos ya están bien repartidos, pero TMDB publica una sola
+        // temporada (muy habitual en anime). Solo se cambia de fuente si cubre claramente
+        // mejor la estructura local; un fallo de la alternativa nunca rompe la descarga.
+        val alternative = if (!absolute && EpisodeSources.needsAlternative(have, counts)) {
+            set(key, MetaProgress(running = true, text = "Buscando otra guía de episodios…", fraction = 0.08f))
+            runCatching { episodeSources.find(show, q, year, lang, counts) }
+                .onFailure { Log.w(TAG, "Fuente alternativa para ${show.title}", it) }.getOrNull()
+        } else null
+
         // Dónde está en TMDB cada episodio tuyo y con qué claves se guarda lo que traiga.
-        data class Target(val season: Int, val number: Int, val keys: List<String>)
+        data class Target(val season: Int, val number: Int, val keys: List<String>, val sourced: SourcedEpisode? = null)
         val targets = show.episodes.mapNotNull { e ->
-            if (!absolute) Target(e.season, e.number, listOf(show.episodeKey(e.season, e.number)))
+            val keys = listOf(show.episodeKey(e.season, e.number))
+            if (alternative != null) {
+                val sourced = alternative.bySeasonNumber[e.season to e.number]
+                // TMDB puede tener los 180 capítulos en T1: se conserva su fotograma haciendo
+                // la traducción por posición absoluta, aunque el texto venga de otra fuente.
+                val tmdb = sourced?.let { Absolute.map(it.absolute, ranges) }
+                Target(tmdb?.first ?: e.season, tmdb?.second ?: e.number, keys, sourced)
+            } else if (!absolute) Target(e.season, e.number, keys)
             else Absolute.map(e.number, ranges)?.let { (s, n) ->
                 // Con las dos numeraciones: cambiar de modo luego no obliga a bajar nada otra vez.
                 Target(s, n, listOf(show.episodeKey(e.season, e.number), show.episodeKey(s, n)).distinct())
@@ -256,18 +273,24 @@ class MetaDownloader(
         val epRows = ArrayList<MetaEntity>()
         var matched = 0
         for (t in targets) {
-            val list = seasons[t.season]?.arr("episodes")?.map { it.jsonObject } ?: continue
+            val list = seasons[t.season]?.arr("episodes")?.map { it.jsonObject }.orEmpty()
             val listEn = seasonsEn[t.season]?.arr("episodes")?.map { it.jsonObject }.orEmpty()
-            val j = list.firstOrNull { it.int("episode_number") == t.number } ?: continue
+            val j = list.firstOrNull { it.int("episode_number") == t.number }
             val je = listEn.firstOrNull { it.int("episode_number") == t.number }
-            val still = j.str("still_path")?.let { Img(it, "w500", File(dir, "tv${id}_s${t.season}e${t.number}.jpg")) }
+            if (j == null && t.sourced == null) continue
+            val still = j?.str("still_path")?.let { Img(it, "w500", File(dir, "tv${id}_s${t.season}e${t.number}.jpg")) }
             still?.let { imgs += it }
-            val name = j.str("name")?.takeIf { !isGeneric(it) } ?: je?.str("name")?.takeIf { !isGeneric(it) } ?: j.str("name")
+            val name = t.sourced?.title?.takeIf { !isGeneric(it) }
+                ?: j?.str("name")?.takeIf { !isGeneric(it) }
+                ?: je?.str("name")?.takeIf { !isGeneric(it) }
+                ?: j?.str("name")
             matched++
             for (k in t.keys) epRows += MetaEntity(
-                key = k, tmdbId = j.long("id"), lang = lang,
-                title = name, overview = j.str("overview") ?: je?.str("overview"),
-                stillPath = still?.file?.absolutePath, year = j.str("air_date").year(), runtimeMin = j.int("runtime"),
+                key = k, tmdbId = j?.long("id"), lang = lang,
+                title = name, overview = t.sourced?.overview ?: j?.str("overview") ?: je?.str("overview"),
+                stillPath = still?.file?.absolutePath,
+                year = (t.sourced?.airDate ?: j?.str("air_date")).year(),
+                runtimeMin = t.sourced?.runtimeMin ?: j?.int("runtime"),
             )
         }
         var done = 0
@@ -286,6 +309,9 @@ class MetaDownloader(
             year = d.str("first_air_date").year(),
             yearEnd = d.str("last_air_date").year()?.takeIf { d.str("status") in setOf("Ended", "Canceled") },
             seasonCounts = Absolute.encodeCounts(counts).ifBlank { null },
+            episodeSource = alternative?.label,
+            episodeSourceUrl = alternative?.textUrl,
+            episodeStructureUrl = alternative?.structureUrl,
             posterPick = kept?.posterPick, backdropPick = kept?.backdropPick,
         )
         val seasonRows = seasonImgs.mapNotNull { (s, img) ->
@@ -297,7 +323,8 @@ class MetaDownloader(
         // Si va a repartirse en temporadas, el catálogo hay que rehacerlo con la nueva numeración.
         if (choice == true) rebuildLibrary()
         val missing = show.episodes.size - matched
-        set(key, MetaProgress(done = true, text = if (missing > 0) "Listo. $missing episodios no están en TMDB con esa numeración." else "Listo"))
+        val source = alternative?.let { " Episodios: ${it.label}." }.orEmpty()
+        set(key, MetaProgress(done = true, text = if (missing > 0) "Listo.$source $missing episodios siguen sin datos." else "Listo.$source"))
     }
 
     // ------------------------------------------------------------------ arte alternativo

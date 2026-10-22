@@ -3,7 +3,7 @@
 
     <!-- El acceso a carpetas va por SAF (permiso por carpeta, solo lectura). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Solo para descargar metadatos de TMDB cuando tú lo pides; la app funciona sin conexión. -->
+    <!-- Solo para descargar metadatos cuando tú lo pides; la app funciona sin conexión. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application

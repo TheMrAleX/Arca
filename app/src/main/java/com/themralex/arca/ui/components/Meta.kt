@@ -470,7 +470,8 @@ fun TmdbKeySheet(current: String, onDismiss: () -> Unit, onSave: (String) -> Uni
     AppSheet(onDismiss) {
         SheetContent("Clave de TMDB") {
             Text(
-                "Las carátulas, los fondos y los nombres de episodio salen de The Movie Database (TMDB). Es gratis, pero pide una clave personal: " +
+                "TMDB aporta la ficha y las imágenes; cuando su orden de episodios no encaja, Arca puede combinar otras guías públicas. " +
+                    "TMDB es gratis, pero pide una clave personal: " +
                     "crea una cuenta, ve a Ajustes → API y pega aquí la «Clave de la API» o el «Token de acceso de lectura».",
                 style = label(12.5f, 500).copy(lineHeight = 18.sp), color = AppTheme.colors.textMuted,
             )

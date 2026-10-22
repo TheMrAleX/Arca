@@ -208,6 +208,10 @@ data class Show(
     val fileYear: Int? = null,
     /** Carátula propia de cada temporada, si se descargó. */
     val seasonPosters: Map<Int, String> = emptyMap(),
+    /** Crédito y enlaces de las fuentes alternativas de episodios, cuando se usaron. */
+    val episodeSource: String? = null,
+    val episodeSourceUrl: String? = null,
+    val episodeStructureUrl: String? = null,
 ) {
     val metaKey: String get() = "tv:$titleKey"
     fun episodeKey(season: Int, number: Int) = "ep:$titleKey|$season|$number"
@@ -290,6 +294,9 @@ data class Show(
             episodes = eps,
             seasonPosters = posters,
             metaLang = tv.lang,
+            episodeSource = tv.episodeSource,
+            episodeSourceUrl = tv.episodeSourceUrl,
+            episodeStructureUrl = tv.episodeStructureUrl,
         )
     }
 }

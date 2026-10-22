@@ -1,5 +1,7 @@
 package com.themralex.arca.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -43,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -334,6 +337,7 @@ private fun TechRow(k: String, v: String, mono: Boolean = false) {
 @Composable
 fun ShowScreen(nav: Nav, id: Long) {
     val c = LocalContainer.current
+    val context = LocalContext.current
     val lib by c.repo.library.collectAsStateWithLifecycle()
     val settings by c.prefs.settings.collectAsStateWithLifecycle()
     val show = lib.showById[id]
@@ -442,6 +446,20 @@ fun ShowScreen(nav: Nav, id: Long) {
                 }
                 MenuGroup("Carátulas y datos") {
                     MetaMenuRows(metaFlow, show.metaLang) { menu = false }
+                    show.episodeSourceUrl?.let { url ->
+                        SettingsRow(
+                            "Wikipedia en español", icon = AppIcons.Info,
+                            subtitle = "Títulos y sinopsis · CC BY-SA",
+                            onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                        )
+                    }
+                    show.episodeStructureUrl?.let { url ->
+                        SettingsRow(
+                            "TVmaze", icon = AppIcons.Info,
+                            subtitle = "Orden de temporadas · CC BY-SA",
+                            onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                        )
+                    }
                     SettingsRow("Cambiar carátula o fondo", icon = AppIcons.Image, onClick = { menu = false; art = true })
                 }
                 MenuGroup("Cómo se ve") {
@@ -637,4 +655,3 @@ private fun MetaMenuRows(flow: MetaFlow, lang: String?, close: () -> Unit) {
     SettingsRow("Buscar en TMDB con otro nombre", icon = AppIcons.Search, onClick = { close(); flow.searchManually() })
     if (lang != null) SettingsRow("Cambiar el idioma de los datos", icon = AppIcons.Refresh, onClick = { close(); flow.chooseLanguage() })
 }
-
