@@ -55,11 +55,6 @@ It only **reads** your files: it never moves, renames or deletes them.
       <br />
       <sub><i>Seasons and episodes</i></sub>
     </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/review.png" alt="Review matches" width="100%" />
-      <br />
-      <sub><i>Fix uncertain matches</i></sub>
-    </td>
   </tr>
 </table>
 
