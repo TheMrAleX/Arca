@@ -122,4 +122,4 @@ Si **Arca** te resulta útil y quieres apoyar su desarrollo, puedes hacerlo medi
 
 ## Licencia
 
-Distribuido bajo la licencia [GNU General Public License v3.0 o posterior (GPL-3.0-or-later)](LICENSE).
+Distribuido bajo una licencia personalizada de uso no comercial (Custom Non-Commercial License) (LICENSE).
