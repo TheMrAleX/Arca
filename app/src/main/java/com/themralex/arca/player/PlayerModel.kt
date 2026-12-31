@@ -353,6 +353,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
 
     /** Vídeo abierto desde otra app: sin biblioteca, solo el archivo. */
     fun loadExternal(uri: Uri, name: String?) {
+        saveNow() // La actividad es única: puede venir de otro vídeo.
         now = NowPlaying(null, uri, null, overline = "", title = name?.let { NameParser.baseName(it) } ?: "Vídeo", subtitle = null)
         extraSubs = mutableListOf()
         savedAudio = null

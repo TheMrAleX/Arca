@@ -24,11 +24,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import com.themralex.arca.ui.theme.AppTheme
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 @OptIn(UnstableApi::class)
 class PlayerActivity : ComponentActivity() {
@@ -60,7 +62,12 @@ class PlayerActivity : ComponentActivity() {
             snapshotFlow { model.player }.collect { p ->
                 if (p == null) return@collect
                 val s = session
-                if (s == null) session = MediaSession.Builder(this@PlayerActivity, p).build() else s.player = p
+                if (s == null) {
+                    // ID único: Media3 lanza si otra sesión (una actividad aún sin destruir) usa el mismo.
+                    session = MediaSession.Builder(this@PlayerActivity, p).setId(UUID.randomUUID().toString()).build()
+                } else {
+                    s.player = p
+                }
                 updatePipParams()
             }
         }
@@ -157,6 +164,12 @@ class PlayerActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
+        // Salir de PiP estando ya detenida significa que se cerró la ventana, no que se amplió.
+        if (!isInPictureInPictureMode && lifecycle.currentState == Lifecycle.State.CREATED) {
+            model.pause()
+            model.saveNow()
+            finish()
+        }
     }
 
     override fun onStop() {
