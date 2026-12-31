@@ -67,6 +67,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class SearchRoute(val query: String = "")
 @Serializable data class LibraryRoute(val tab: Int = 0)
 @Serializable object SettingsRoute
+@Serializable data class SettingsPageRoute(val page: String)
 @Serializable data class MovieRoute(val id: Long)
 @Serializable data class ShowRoute(val id: Long)
 @Serializable object FoldersRoute
@@ -88,6 +89,7 @@ class Nav(private val nav: NavHostController, private val context: android.conte
     fun review(folderId: Long? = null, fileId: Long? = null) = nav.navigate(ReviewRoute(folderId ?: -1, fileId ?: -1))
     fun profiles() = nav.navigate(ProfilesRoute)
     fun backup() = nav.navigate(BackupRoute)
+    fun settingsPage(page: String) = nav.navigate(SettingsPageRoute(page)) { launchSingleTop = true }
     fun library(tab: Int) = top(TopDest.LIBRARY, tab)
     fun search(query: String = "") = nav.navigate(SearchRoute(query)) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -143,7 +145,7 @@ fun App() {
             dest.hasRoute<HomeRoute>() -> TopDest.HOME
             dest.hasRoute<SearchRoute>() -> TopDest.SEARCH
             dest.hasRoute<LibraryRoute>() -> TopDest.LIBRARY
-            dest.hasRoute<SettingsRoute>() -> TopDest.SETTINGS
+            dest.hasRoute<SettingsRoute>() || dest.hasRoute<SettingsPageRoute>() -> TopDest.SETTINGS
             else -> null
         }
         val landscape = isLandscape()
@@ -173,6 +175,9 @@ fun App() {
                     composable<SearchRoute> { SearchScreen(nav, it.toRoute<SearchRoute>().query) }
                     composable<LibraryRoute> { LibraryScreen(nav, it.toRoute<LibraryRoute>().tab) }
                     composable<SettingsRoute> { SettingsScreen(nav) }
+                    composable<SettingsPageRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                        SettingsScreen(nav, it.toRoute<SettingsPageRoute>().page)
+                    }
                     composable<MovieRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
                         MovieScreen(nav, it.toRoute<MovieRoute>().id)
                     }

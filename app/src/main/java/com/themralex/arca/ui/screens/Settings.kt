@@ -1,6 +1,5 @@
 package com.themralex.arca.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,8 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,7 +96,7 @@ private enum class Page(val title: String, val icon: ImageVector) {
 }
 
 @Composable
-fun SettingsScreen(nav: Nav) {
+fun SettingsScreen(nav: Nav, pageName: String? = null) {
     val c = LocalContainer.current
     val s by c.prefs.settings.collectAsStateWithLifecycle()
     val folders by c.repo.folders.collectAsStateWithLifecycle()
@@ -116,133 +113,129 @@ fun SettingsScreen(nav: Nav) {
         metaSize = withContext(Dispatchers.IO) { c.meta.cacheSize() }
     }
 
-    var page by rememberSaveable { mutableStateOf<Page?>(null) }
-    BackHandler(enabled = page != null) { page = null }
-
-    // Cada página recuerda su propio desplazamiento.
-    key(page) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = statusTop()).padding(horizontal = 16.dp),
-        ) {
-            val current = page
-            if (current == null) {
-                TopTitleBar("Ajustes") {
-                    Avatar(profile?.name ?: "", profile?.color ?: 0xFF3A3F6BL, onClick = nav::profiles)
-                }
-            } else {
-                BackBar(current.title, { page = null })
+    // Cada subpágina es un destino de navegación: anima y recuerda su desplazamiento como el resto.
+    val page = Page.entries.firstOrNull { it.name == pageName }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = statusTop()).padding(horizontal = 16.dp),
+    ) {
+        val current = page
+        if (current == null) {
+            TopTitleBar("Ajustes") {
+                Avatar(profile?.name ?: "", profile?.color ?: 0xFF3A3F6BL, onClick = nav::profiles)
             }
-            Column(Modifier.widthIn(max = 640.dp)) {
-                when (current) {
-                    null -> {
-                        Section("Tu biblioteca") {
-                            SettingsRow("Carpetas vigiladas", value = "${folders.size}", divider = false, icon = AppIcons.Folder, onClick = nav::folders)
-                            SettingsRow("Revisar coincidencias", badge = review, icon = AppIcons.Question, onClick = { nav.review() })
-                            SettingsRow("Copia de seguridad", icon = AppIcons.Download, onClick = nav::backup)
-                        }
-                        Section("Preferencias") {
-                            PageRow(Page.PLAYBACK, "Reanudar, saltos y decodificación", divider = false) { page = it }
-                            PageRow(Page.AUDIO, languagesLabel(s.languages)) { page = it }
-                            PageRow(Page.DETAILS, if (s.spoilerFree) "Sin spoilers activado" else "Sin spoilers desactivado") { page = it }
-                        }
-                        Section("Contenido y datos") {
-                            PageRow(Page.SCAN, if (s.scanOnOpen) "Al abrir la app" else "Sin exploración al abrir", divider = false) { page = it }
-                            PageRow(Page.ONLINE, if (s.tmdbKey.isBlank()) "Falta la clave de TMDB" else "TMDB conectado") { page = it }
-                            PageRow(Page.STORAGE, if (cache >= 0 && metaSize >= 0) "${Fmt.size(cache + metaSize)} en uso" else "Calculando…") { page = it }
-                        }
-                        Section(null) {
-                            PageRow(Page.ABOUT, "Versión ${BuildConfig.VERSION_NAME}", divider = false) { page = it }
-                        }
-                    }
-                    Page.SCAN -> Section(null) {
-                        SwitchRow("Explorar al abrir la app", "Busca archivos nuevos en tus carpetas", s.scanOnOpen, divider = false) { v ->
-                            scope.launch { c.prefs.setScanOnOpen(v) }
-                        }
-                        SwitchRow("Ignorar muestras y extras", "Deja fuera tráilers, «sample» y similares", s.ignoreSamples) { v ->
-                            scope.launch { c.prefs.setIgnoreSamples(v); c.scanner.start() }
-                        }
-                    }
-                    Page.PLAYBACK -> {
-                        Section("Continuidad") {
-                            SwitchRow("Reanudar donde lo dejé", null, s.resume, divider = false) { v -> scope.launch { c.prefs.setResume(v) } }
-                            SegmentedRow(
-                                "Retroceder al reanudar", ResumeRewindChoices.map { if (it == 0) "Nada" else "$it s" },
-                                ResumeRewindChoices.indexOf(s.resumeRewindSeconds).coerceAtLeast(0), enabled = s.resume,
-                            ) { i -> scope.launch { c.prefs.setResumeRewindSeconds(ResumeRewindChoices[i]) } }
-                            SwitchRow("Siguiente episodio automático", null, s.autoNext) { v -> scope.launch { c.prefs.setAutoNext(v) } }
-                        }
-                        Section("Controles") {
-                            SegmentedRow("Salto con doble toque", SkipChoices.map { "$it s" }, SkipChoices.indexOf(s.skipSeconds), divider = false) { i ->
-                                scope.launch { c.prefs.setSkipSeconds(SkipChoices[i]) }
-                            }
-                            SwitchRow("Barra de progreso fina", "Visible abajo cuando se ocultan los controles", s.playerProgressBar) { v ->
-                                scope.launch { c.prefs.setPlayerProgressBar(v) }
-                            }
-                        }
-                        Section("Avanzado") {
-                            SettingsRow(
-                                "Decodificación", divider = false,
-                                subtitle = if (s.decoder == DecoderMode.HARDWARE) "Hardware, con recurso a software" else "Siempre por software",
-                                onClick = { sheet = SettingsSheet.DECODER },
-                            )
-                        }
-                    }
-                    Page.AUDIO -> {
-                        Section("Idioma") {
-                            SettingsRow("Idioma preferido", subtitle = languagesLabel(s.languages), divider = false, onClick = { sheet = SettingsSheet.LANGUAGE })
-                        }
-                        Section("Subtítulos") {
-                            SegmentedRow("Tamaño", SubtitleSize.entries.map { it.label }, s.subtitleSize.ordinal, divider = false) { i ->
-                                scope.launch { c.prefs.setSubtitleSize(SubtitleSize.entries[i]) }
-                            }
-                        }
-                    }
-                    Page.DETAILS -> Section(null) {
-                        SwitchRow("Sin spoilers", "Oculta foto, título y sinopsis de lo no visto. Ajustable por serie en «⋮»", s.spoilerFree, divider = false) { v ->
-                            scope.launch { c.prefs.setSpoilerFree(v) }
-                        }
-                        SwitchRow("Fondo por temporada", "La ficha usa la carátula de la temporada que miras", s.seasonArt) { v ->
-                            scope.launch { c.prefs.setSeasonArt(v) }
-                        }
-                    }
-                    Page.ONLINE -> {
-                        Section("TMDB") {
-                            SettingsRow(
-                                "Clave de API", divider = false, onClick = { sheet = SettingsSheet.TMDB_KEY },
-                                subtitle = if (s.tmdbKey.isBlank()) "Falta: necesaria para bajar carátulas y nombres" else "Configurada",
-                            )
-                            SettingsRow("Idioma de los datos", subtitle = com.themralex.arca.ui.components.metaLangName(s.metaLang), onClick = { sheet = SettingsSheet.META_LANG })
-                        }
-                        Section("Series") {
-                            SettingsRow("Numeración de corrido", subtitle = absoluteModeLabel(s.absoluteMode), divider = false, onClick = { sheet = SettingsSheet.ABSOLUTE })
-                        }
-                        Footnote("La numeración de corrido es típica del anime: archivos del 1 al 138 que TMDB reparte en temporadas.")
-                    }
-                    Page.STORAGE -> {
-                        Section("Liberar espacio") {
-                            SettingsRow(
-                                "Miniaturas", value = if (cache >= 0) Fmt.size(cache) else "…", divider = false,
-                                subtitle = "Se vuelven a generar al explorar", onClick = { sheet = SettingsSheet.CACHE },
-                            )
-                            SettingsRow(
-                                "Datos descargados", value = if (metaSize >= 0) Fmt.size(metaSize) else "…",
-                                subtitle = "Carátulas y textos de TMDB", onClick = { sheet = SettingsSheet.META_CLEAR },
-                            )
-                        }
-                        Footnote("Borrar estos datos no toca tus archivos ni tu progreso.")
-                    }
-                    Page.ABOUT -> {
-                        Section("Actualizaciones") {
-                            SettingsRow("Buscar ahora", subtitle = updateLabel(update), divider = false, onClick = { c.updater.check(manual = true) })
-                            SwitchRow("Buscar al abrir la app", null, autoUpdate) { v -> autoUpdate = v; c.updater.auto = v }
-                        }
-                        Footnote("Arca solo lee tus archivos: nunca los mueve, renombra ni borra. Todo vive en este teléfono.")
-                        Footnote("Versión ${BuildConfig.VERSION_NAME}. Este producto usa la API de TMDB pero no está respaldado ni certificado por TMDB.")
-                    }
-                }
-            }
-            Spacer(Modifier.height(bottomBarSpace()))
+        } else {
+            BackBar(current.title, nav::back)
         }
+        Column(Modifier.widthIn(max = 640.dp)) {
+            when (current) {
+                null -> {
+                    Section("Tu biblioteca") {
+                        SettingsRow("Carpetas vigiladas", value = "${folders.size}", divider = false, icon = AppIcons.Folder, onClick = nav::folders)
+                        SettingsRow("Revisar coincidencias", badge = review, icon = AppIcons.Question, onClick = { nav.review() })
+                        SettingsRow("Copia de seguridad", icon = AppIcons.Download, onClick = nav::backup)
+                    }
+                    Section("Preferencias") {
+                        PageRow(Page.PLAYBACK, "Reanudar, saltos y decodificación", divider = false) { nav.settingsPage(it.name) }
+                        PageRow(Page.AUDIO, languagesLabel(s.languages)) { nav.settingsPage(it.name) }
+                        PageRow(Page.DETAILS, if (s.spoilerFree) "Sin spoilers activado" else "Sin spoilers desactivado") { nav.settingsPage(it.name) }
+                    }
+                    Section("Contenido y datos") {
+                        PageRow(Page.SCAN, if (s.scanOnOpen) "Al abrir la app" else "Sin exploración al abrir", divider = false) { nav.settingsPage(it.name) }
+                        PageRow(Page.ONLINE, if (s.tmdbKey.isBlank()) "Falta la clave de TMDB" else "TMDB conectado") { nav.settingsPage(it.name) }
+                        PageRow(Page.STORAGE, if (cache >= 0 && metaSize >= 0) "${Fmt.size(cache + metaSize)} en uso" else "Calculando…") { nav.settingsPage(it.name) }
+                    }
+                    Section(null) {
+                        PageRow(Page.ABOUT, "Versión ${BuildConfig.VERSION_NAME}", divider = false) { nav.settingsPage(it.name) }
+                    }
+                }
+                Page.SCAN -> Section(null) {
+                    SwitchRow("Explorar al abrir la app", "Busca archivos nuevos en tus carpetas", s.scanOnOpen, divider = false) { v ->
+                        scope.launch { c.prefs.setScanOnOpen(v) }
+                    }
+                    SwitchRow("Ignorar muestras y extras", "Deja fuera tráilers, «sample» y similares", s.ignoreSamples) { v ->
+                        scope.launch { c.prefs.setIgnoreSamples(v); c.scanner.start() }
+                    }
+                }
+                Page.PLAYBACK -> {
+                    Section("Continuidad") {
+                        SwitchRow("Reanudar donde lo dejé", null, s.resume, divider = false) { v -> scope.launch { c.prefs.setResume(v) } }
+                        SegmentedRow(
+                            "Retroceder al reanudar", ResumeRewindChoices.map { if (it == 0) "Nada" else "$it s" },
+                            ResumeRewindChoices.indexOf(s.resumeRewindSeconds).coerceAtLeast(0), enabled = s.resume,
+                        ) { i -> scope.launch { c.prefs.setResumeRewindSeconds(ResumeRewindChoices[i]) } }
+                        SwitchRow("Siguiente episodio automático", null, s.autoNext) { v -> scope.launch { c.prefs.setAutoNext(v) } }
+                    }
+                    Section("Controles") {
+                        SegmentedRow("Salto con doble toque", SkipChoices.map { "$it s" }, SkipChoices.indexOf(s.skipSeconds), divider = false) { i ->
+                            scope.launch { c.prefs.setSkipSeconds(SkipChoices[i]) }
+                        }
+                        SwitchRow("Barra de progreso fina", "Visible abajo cuando se ocultan los controles", s.playerProgressBar) { v ->
+                            scope.launch { c.prefs.setPlayerProgressBar(v) }
+                        }
+                    }
+                    Section("Avanzado") {
+                        SettingsRow(
+                            "Decodificación", divider = false,
+                            subtitle = if (s.decoder == DecoderMode.HARDWARE) "Hardware, con recurso a software" else "Siempre por software",
+                            onClick = { sheet = SettingsSheet.DECODER },
+                        )
+                    }
+                }
+                Page.AUDIO -> {
+                    Section("Idioma") {
+                        SettingsRow("Idioma preferido", subtitle = languagesLabel(s.languages), divider = false, onClick = { sheet = SettingsSheet.LANGUAGE })
+                    }
+                    Section("Subtítulos") {
+                        SegmentedRow("Tamaño", SubtitleSize.entries.map { it.label }, s.subtitleSize.ordinal, divider = false) { i ->
+                            scope.launch { c.prefs.setSubtitleSize(SubtitleSize.entries[i]) }
+                        }
+                    }
+                }
+                Page.DETAILS -> Section(null) {
+                    SwitchRow("Sin spoilers", "Oculta foto, título y sinopsis de lo no visto. Ajustable por serie en «⋮»", s.spoilerFree, divider = false) { v ->
+                        scope.launch { c.prefs.setSpoilerFree(v) }
+                    }
+                    SwitchRow("Fondo por temporada", "La ficha usa la carátula de la temporada que miras", s.seasonArt) { v ->
+                        scope.launch { c.prefs.setSeasonArt(v) }
+                    }
+                }
+                Page.ONLINE -> {
+                    Section("TMDB") {
+                        SettingsRow(
+                            "Clave de API", divider = false, onClick = { sheet = SettingsSheet.TMDB_KEY },
+                            subtitle = if (s.tmdbKey.isBlank()) "Falta: necesaria para bajar carátulas y nombres" else "Configurada",
+                        )
+                        SettingsRow("Idioma de los datos", subtitle = com.themralex.arca.ui.components.metaLangName(s.metaLang), onClick = { sheet = SettingsSheet.META_LANG })
+                    }
+                    Section("Series") {
+                        SettingsRow("Numeración de corrido", subtitle = absoluteModeLabel(s.absoluteMode), divider = false, onClick = { sheet = SettingsSheet.ABSOLUTE })
+                    }
+                    Footnote("La numeración de corrido es típica del anime: archivos del 1 al 138 que TMDB reparte en temporadas.")
+                }
+                Page.STORAGE -> {
+                    Section("Liberar espacio") {
+                        SettingsRow(
+                            "Miniaturas", value = if (cache >= 0) Fmt.size(cache) else "…", divider = false,
+                            subtitle = "Se vuelven a generar al explorar", onClick = { sheet = SettingsSheet.CACHE },
+                        )
+                        SettingsRow(
+                            "Datos descargados", value = if (metaSize >= 0) Fmt.size(metaSize) else "…",
+                            subtitle = "Carátulas y textos de TMDB", onClick = { sheet = SettingsSheet.META_CLEAR },
+                        )
+                    }
+                    Footnote("Borrar estos datos no toca tus archivos ni tu progreso.")
+                }
+                Page.ABOUT -> {
+                    Section("Actualizaciones") {
+                        SettingsRow("Buscar ahora", subtitle = updateLabel(update), divider = false, onClick = { c.updater.check(manual = true) })
+                        SwitchRow("Buscar al abrir la app", null, autoUpdate) { v -> autoUpdate = v; c.updater.auto = v }
+                    }
+                    Footnote("Arca solo lee tus archivos: nunca los mueve, renombra ni borra. Todo vive en este teléfono.")
+                    Footnote("Versión ${BuildConfig.VERSION_NAME}. Este producto usa la API de TMDB pero no está respaldado ni certificado por TMDB.")
+                }
+            }
+        }
+        Spacer(Modifier.height(bottomBarSpace()))
     }
 
     when (sheet) {
