@@ -173,6 +173,9 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     private val delayUs = AtomicLong(0)
     /** El decodificador de audio del sistema falló con este archivo: el audio va por FFmpeg. */
     private var ffmpegAudio = false
+    /** Ya se gastó el reintento automático del decodificador con este vídeo. */
+    private var decoderRetried = false
+    private var recoveryJob: Job? = null
     private var extraSubs = mutableListOf<MediaItem.SubtitleConfiguration>()
     private var appliedAutoPolicy = false
     private var savedChoiceApplied = false
@@ -245,7 +248,11 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
             .also { it.addListener(listener) }
     }
 
-    private fun ensurePlayer(): ExoPlayer = player ?: buildPlayer(software).also { player = it; startTicker() }
+    private fun ensurePlayer(): ExoPlayer = player ?: buildPlayer(software).also {
+        it.setPlaybackSpeed(speed)
+        player = it
+        startTicker()
+    }
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) {
@@ -282,11 +289,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
 
         override fun onPlayerError(e: PlaybackException) {
             saveNow()
-            if (canRetryAudioWithFfmpeg(e)) {
-                // Fuera del callback: aquí dentro no se puede soltar el reproductor que avisa.
-                viewModelScope.launch(Dispatchers.Main) { retryAudioWithFfmpeg() }
-                return
-            }
+            if (recover(e)) return
             error = explain(e)
         }
     }
@@ -294,6 +297,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------------ carga
 
     fun load(fileId: Long, fromStart: Boolean) {
+        recoveryJob?.cancel()
         viewModelScope.launch {
             saveNow()
             val f = withContext(Dispatchers.IO) { repo.db.files().get(fileId) }
@@ -364,6 +368,8 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
 
     private fun play(startMs: Long) {
         val n = now ?: return
+        recoveryJob?.cancel()
+        decoderRetried = false
         val p = ensurePlayer()
         appliedAutoPolicy = false
         savedChoiceApplied = false
@@ -621,6 +627,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     /** Vuelve a montar el reproductor tirando de decodificadores por software. */
     fun retrySoftware() {
         val pos = player?.currentPosition ?: positionMs
+        recoveryJob?.cancel()
         releasePlayer()
         software = true
         error = null
@@ -628,26 +635,40 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Fallo del decodificador de audio del sistema con un formato que FFmpeg sabe leer: p. ej.
-     * el Dolby del Pixel con E-AC3 Atmos. FFmpeg da el 5.1 de base (sin Atmos), pero se oye.
+     * Intenta arreglar el fallo sin molestar. Audio: pasa a FFmpeg (p. ej. el Dolby del Pixel con
+     * E-AC3 Atmos; se oye el 5.1 de base). Decodificador ocupado: un segundo intento tras una pausa.
      */
-    private fun canRetryAudioWithFfmpeg(e: PlaybackException): Boolean {
-        if (ffmpegAudio || software) return false
+    private fun recover(e: PlaybackException): Boolean {
         val ex = e as? ExoPlaybackException ?: return false
+        if (ex.type != ExoPlaybackException.TYPE_RENDERER) return false
         val mime = ex.rendererFormat?.sampleMimeType ?: return false
-        return ex.type == ExoPlaybackException.TYPE_RENDERER && MimeTypes.isAudio(mime) &&
-            e.errorCode in DecoderErrors && FfmpegLibrary.isAvailable() && FfmpegLibrary.supportsFormat(mime)
+        val isAudio = MimeTypes.isAudio(mime)
+        val canUseFfmpeg = isAudio && !ffmpegAudio && !software &&
+            FfmpegLibrary.isAvailable() && FfmpegLibrary.supportsFormat(mime)
+        val action = recoveryFor(e.errorCode, isAudio, canUseFfmpeg, decoderRetried)
+        when (action) {
+            Recovery.NONE -> return false
+            Recovery.AUDIO_FFMPEG -> ffmpegAudio = true
+            Recovery.RETRY_DECODER -> decoderRetried = true
+        }
+        recoveryJob?.cancel()
+        // Fuera del callback: aquí dentro no se puede soltar el reproductor que avisa.
+        recoveryJob = viewModelScope.launch(Dispatchers.Main) {
+            if (action == Recovery.RETRY_DECODER) delay(DECODER_RETRY_DELAY_MS)
+            rebuildPlayer()
+        }
+        return true
     }
 
-    /** Rehace el reproductor con el audio por FFmpeg, en el mismo punto y con las mismas pistas. */
-    private fun retryAudioWithFfmpeg() {
+    /** Rehace el reproductor en el mismo punto y con las mismas pistas. */
+    private fun rebuildPlayer() {
         val old = player ?: return
         val n = now ?: return
         val pos = old.currentPosition
         val params = old.trackSelectionParameters
+        // Se lee aquí, no al fallar: si durante la espera se salió de la app, sigue en pausa.
         val playing = old.playWhenReady
         releasePlayer()
-        ffmpegAudio = true
         val p = ensurePlayer()
         p.trackSelectionParameters = params
         p.setMediaItem(mediaItem(n), pos)
@@ -656,6 +677,7 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun retry() {
+        decoderRetried = false
         val pos = player?.currentPosition ?: positionMs
         error = null
         player?.let { p -> p.prepare(); p.seekTo(pos); p.play() } ?: play(pos)
@@ -747,7 +769,11 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
                 val bits = f?.bitDepth?.takeIf { it > 8 && !isAudio }
                 val bold = listOfNotNull(codec, bits?.let { "a $it bits" }).joinToString(" ")
                 val is4k = (f?.width ?: 0) >= 3200 || (fmt?.width ?: 0) >= 3200
-                val msg = buildString {
+                val couldNotStart = e.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+                    e.errorCode == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
+                val msg = if (couldNotStart) {
+                    "El decodificador de § no ha podido arrancar o el sistema se lo ha quitado. Cierra otras apps de vídeo y vuelve a intentarlo."
+                } else buildString {
                     append("La pista de ${if (isAudio) "audio" else "vídeo"} va en ")
                     append("§")
                     append(if (software) " y ni por software he podido descodificarla en este teléfono." else " y este teléfono no la descodifica por hardware.")
@@ -807,6 +833,8 @@ class PlayerModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
+        const val DECODER_RETRY_DELAY_MS = 800L
+
         val DecoderErrors = setOf(
             PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
             PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
