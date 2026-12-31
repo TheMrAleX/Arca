@@ -436,6 +436,12 @@ private fun HomeLandscape(nav: Nav, lib: Library, hero: Hero, scan: ScanState, f
             LibraryStatus(nav, scan, folderCount, Modifier.padding(start = 32.dp, end = 32.dp, top = 22.dp))
             Spacer(Modifier.height(bottomBarSpace()))
         }
+        // Al desplazar, un velo para que el contenido no se mezcle con la barra de estado.
+        Box(
+            Modifier.fillMaxWidth().height(top)
+                .graphicsLayer { alpha = (scroll.value / 64f).coerceIn(0f, 1f) }
+                .background(AppTheme.colors.bg.copy(alpha = 0.92f)),
+        )
     }
 }
 

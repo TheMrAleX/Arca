@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -217,7 +218,8 @@ fun Backdrop(
 ) {
     val bg = AppTheme.colors.bg
     val ctx = LocalContext.current
-    Box(modifier.fillMaxWidth().height(height)) {
+    // Las manchas de paletteBlobs son mayores que el fondo: sin recortar, asoman por debajo sin velo.
+    Box(modifier.fillMaxWidth().height(height).clipToBounds()) {
         Box(Modifier.fillMaxSize().then(paletteBlobs(seed)))
         if (image != null && sharp) {
             AsyncImage(
