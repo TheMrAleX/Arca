@@ -15,8 +15,8 @@ source ~/.bashrc
 adb devices -l          # debe salir tu Pixel como "device"
 ```
 
-`./gradlew` ya sabe qué Java usar (el de Android Studio, configurado en `gradle.properties`),
-así que no hace falta tocar `JAVA_HOME`.
+`./gradlew` usa el Java de `JAVA_HOME` (necesita JDK 17 o superior). Si usas el de Android Studio:
+`export JAVA_HOME=/opt/android-studio/jbr`.
 
 ## 1. Chuleta: Flutter → aquí
 
@@ -126,7 +126,7 @@ versionName = "0.2.0"  // el "1.0.0" de pubspec: lo que ve el usuario
 | `adb: no devices/emulators found` | Cable o modo USB; `adb kill-server && adb devices` |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Firma distinta a la instalada: `adb uninstall com.themralex.arca` (borra datos, exporta antes) |
 | `requires ... compile against version 37` | Falta la plataforma: `sdkmanager "platforms;android-37.0"` |
-| `Cannot find a Java installation` | Comprueba que `gradle.properties` apunta a `/opt/android-studio/jbr` |
+| `Cannot find a Java installation` | Instala un JDK 17+ y apunta `JAVA_HOME` a él |
 | Gradle rarísimo tras actualizar algo | `./gradlew clean` y, si sigue, `./gradlew --refresh-dependencies` |
 
 ## 9. Dónde está cada cosa

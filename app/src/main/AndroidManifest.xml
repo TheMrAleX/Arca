@@ -6,6 +6,9 @@
     <!-- Solo para descargar metadatos cuando tú lo pides; la app funciona sin conexión. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Para instalar las actualizaciones que se descargan de GitHub. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:name=".ArcaApp"
         android:allowBackup="true"
@@ -45,6 +48,16 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
 
     </application>
 </manifest>

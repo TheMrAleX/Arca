@@ -43,6 +43,7 @@ import com.themralex.arca.player.PlayerActivity
 import com.themralex.arca.ui.components.BottomNav
 import com.themralex.arca.ui.components.SideRail
 import com.themralex.arca.ui.components.TopDest
+import com.themralex.arca.ui.components.UpdatePrompt
 import com.themralex.arca.ui.screens.BackupScreen
 import com.themralex.arca.ui.screens.FolderDetailScreen
 import com.themralex.arca.ui.screens.FoldersScreen
@@ -210,6 +211,7 @@ fun App() {
                     BottomNav(current, nav::top, haze)
                 }
             }
+            if (current != null) UpdatePrompt()
         }
     }
 }

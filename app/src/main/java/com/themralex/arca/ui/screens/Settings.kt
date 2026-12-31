@@ -48,6 +48,7 @@ import com.themralex.arca.data.DecoderMode
 import com.themralex.arca.data.SubtitleSize
 import com.themralex.arca.data.db.ProfileEntity
 import com.themralex.arca.data.parse.Languages
+import com.themralex.arca.data.update.UpdateState
 import com.themralex.arca.ui.LocalContainer
 import com.themralex.arca.ui.Nav
 import com.themralex.arca.ui.components.AppSheet
@@ -91,6 +92,8 @@ fun SettingsScreen(nav: Nav) {
     val profile by c.repo.currentProfile.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var sheet by remember { mutableStateOf(SettingsSheet.NONE) }
+    val update by c.updater.state.collectAsStateWithLifecycle()
+    var autoUpdate by remember { mutableStateOf(c.updater.auto) }
     var cache by remember { mutableLongStateOf(-1L) }
     var metaSize by remember { mutableLongStateOf(-1L) }
     LaunchedEffect(sheet) {
@@ -198,6 +201,14 @@ fun SettingsScreen(nav: Nav) {
                     subtitle = "Este producto usa la API de TMDB pero no está respaldado ni certificado por TMDB.",
                 )
                 SettingsRow("Versión", value = BuildConfig.VERSION_NAME, chevron = false, icon = AppIcons.Monitor)
+                SettingsRow(
+                    "Buscar actualizaciones al abrir", icon = AppIcons.Refresh,
+                    trailing = { AppSwitch(autoUpdate, { v -> autoUpdate = v; c.updater.auto = v }) },
+                )
+                SettingsRow(
+                    "Buscar actualización ahora", value = updateLabel(update), icon = AppIcons.Download,
+                    onClick = { c.updater.check(manual = true) },
+                )
             }
         }
         Spacer(Modifier.height(bottomBarSpace()))
@@ -289,6 +300,13 @@ fun SettingsScreen(nav: Nav) {
             }
         }
     }
+}
+
+private fun updateLabel(s: UpdateState): String? = when (s) {
+    UpdateState.Checking -> "Buscando…"
+    UpdateState.UpToDate -> "Al día"
+    UpdateState.CheckFailed -> "Sin conexión o error"
+    else -> null
 }
 
 fun absoluteModeLabel(mode: AbsoluteMode): String = when (mode) {

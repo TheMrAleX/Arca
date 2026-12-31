@@ -16,6 +16,7 @@ import com.themralex.arca.data.db.AppDatabase
 import com.themralex.arca.data.meta.MetaDownloader
 import com.themralex.arca.data.scan.MediaProbe
 import com.themralex.arca.data.scan.Scanner
+import com.themralex.arca.data.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +31,7 @@ class AppContainer(context: Context) {
     val scanner = Scanner(context, db, prefs, probe, backup, scope)
     val repo = Repository(context, db, prefs, scanner, probe, backup, scope)
     val meta = MetaDownloader(context, db, prefs, scope, scanner::rebuildLibrary)
+    val updater = Updater(context.applicationContext, scope)
 }
 
 class ArcaApp : Application(), SingletonImageLoader.Factory {
@@ -40,6 +42,7 @@ class ArcaApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         container = AppContainer(this)
         container.scope.launch { container.repo.ensureProfile() }
+        container.updater.checkOnStart()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

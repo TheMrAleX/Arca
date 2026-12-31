@@ -9,3 +9,10 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+
+# Binarios y basura del sistema
+*.apk
+*.aab
+.DS_Store
+*.log
+*.patch

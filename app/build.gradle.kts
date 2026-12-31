@@ -20,6 +20,14 @@ val tmdbKey = rootProject.file("local.properties").takeIf { it.exists() }
 // Equivalente a `flutter build apk --split-per-abi`: ./gradlew assembleRelease -PsplitPerAbi
 val splitPerAbi = providers.gradleProperty("splitPerAbi").isPresent
 
+// La versión de una release sale de la etiqueta de Git (CI pasa -PversionName=X.Y.Z).
+val appVersion = providers.gradleProperty("versionName").getOrElse("0.2.0")
+val appVersionCode = providers.gradleProperty("versionName").map { v ->
+    val (major, minor, patch) = v.split(".").map(String::toInt)
+    major * 10_000 + minor * 100 + patch
+}.getOrElse(1)
+val updateRepo = providers.gradleProperty("updateRepo").getOrElse("TheMrAleX/Arca")
+
 android {
     namespace = "com.themralex.arca"
     compileSdk = 37
@@ -28,9 +36,10 @@ android {
         applicationId = "com.themralex.arca"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = appVersionCode
+        versionName = appVersion
         buildConfigField("String", "TMDB_KEY", "\"$tmdbKey\"")
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }
 
     signingConfigs {
@@ -57,8 +66,8 @@ android {
         abi {
             isEnable = splitPerAbi
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = false
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
         }
     }
 

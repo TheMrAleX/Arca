@@ -33,3 +33,7 @@ Keep `local.properties` (including `tmdb.key`), `keystore.properties`, and signi
 ## Connected Device Testing
 
 Use `adb` for installation, logs, and technical diagnostics on the connected Pixel. Do not capture device screenshots unless the owner explicitly asks. Preserve app data: never uninstall the package, clear storage, or replace its signing key without explicit authorization.
+
+## Working Without a Local SDK
+
+The project can be edited from Termux without an Android SDK. `.github/workflows/build.yml` runs the unit tests on every push to `main`; check the run before building on top of a change.
