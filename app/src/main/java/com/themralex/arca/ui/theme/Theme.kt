@@ -53,6 +53,16 @@ data class AppColors(
     val resume: Color = Color(0xFFFF9E7A),
     /** Identificado, visto, correcto. */
     val success: Color = Color(0xFF6FE3C4),
+
+    /* Tonos de Ajustes: solo orientan (qué apartado es cuál), nunca indican estado ni acción.
+       Son saturados para que el icono blanco se lea encima y la luz ambiental tenga color. */
+    val tonePlayback: Color = Color(0xFF7C5CFF),
+    val toneAudio: Color = Color(0xFF1E8BF0),
+    val toneDetails: Color = Color(0xFFE8458B),
+    val toneScan: Color = Color(0xFF1FA766),
+    val toneOnline: Color = Color(0xFFE58A12),
+    val toneStorage: Color = Color(0xFF0E9F9A),
+    val toneNeutral: Color = Color(0xFF5B6575),
 )
 
 /* ----------------------------------------------------------------- formas --- */

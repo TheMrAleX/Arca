@@ -2,6 +2,7 @@ package com.themralex.arca.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,18 +37,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.themralex.arca.BuildConfig
 import com.themralex.arca.data.AbsoluteMode
 import com.themralex.arca.data.DecoderMode
+import com.themralex.arca.data.Settings
 import com.themralex.arca.data.SubtitleSize
 import com.themralex.arca.data.db.ProfileEntity
+import com.themralex.arca.data.model.Library
 import com.themralex.arca.data.parse.Languages
 import com.themralex.arca.data.update.UpdateState
 import com.themralex.arca.ui.LocalContainer
@@ -54,10 +62,12 @@ import com.themralex.arca.ui.Nav
 import com.themralex.arca.ui.components.AppSheet
 import com.themralex.arca.ui.components.AppSwitch
 import com.themralex.arca.ui.components.AppTextField
+import com.themralex.arca.ui.components.ArtBox
 import com.themralex.arca.ui.components.Avatar
 import com.themralex.arca.ui.components.BackBar
 import com.themralex.arca.ui.components.CheckBox
 import com.themralex.arca.ui.components.GlassPill
+import com.themralex.arca.ui.components.IconTile
 import com.themralex.arca.ui.components.Overline
 import com.themralex.arca.ui.components.PrimaryPill
 import com.themralex.arca.ui.components.ProfileColors
@@ -69,9 +79,12 @@ import com.themralex.arca.ui.components.SheetContent
 import com.themralex.arca.ui.components.TopTitleBar
 import com.themralex.arca.ui.components.label
 import com.themralex.arca.ui.components.onClick
+import com.themralex.arca.ui.theme.AppColors
 import com.themralex.arca.ui.theme.AppIcons
 import com.themralex.arca.ui.theme.AppTheme
+import com.themralex.arca.ui.theme.DisplayM
 import com.themralex.arca.ui.theme.DisplayS
+import com.themralex.arca.ui.theme.onArt
 import com.themralex.arca.ui.util.Fmt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -85,14 +98,14 @@ private val ResumeRewindChoices = listOf(10, 5, 3, 0)
 private val SkipChoices = listOf(5, 10, 15, 30)
 
 /** Subpáginas de Ajustes. La portada solo resume; cada opción vive en un único sitio. */
-private enum class Page(val title: String, val icon: ImageVector) {
-    SCAN("Exploración", AppIcons.Refresh),
-    PLAYBACK("Reproducción", AppIcons.Play),
-    AUDIO("Audio y subtítulos", AppIcons.Subtitles),
-    DETAILS("Fichas y spoilers", AppIcons.EyeOff),
-    ONLINE("Carátulas y datos", AppIcons.Image),
-    STORAGE("Almacenamiento", AppIcons.Database),
-    ABOUT("Acerca de Arca", AppIcons.Info),
+private enum class Page(val title: String, val icon: ImageVector, val about: String, val tone: (AppColors) -> Color) {
+    SCAN("Exploración", AppIcons.Refresh, "Cuándo y cómo busco vídeos nuevos", { it.toneScan }),
+    PLAYBACK("Reproducción", AppIcons.Play, "Cómo continúan y se controlan tus vídeos", { it.tonePlayback }),
+    AUDIO("Audio y subtítulos", AppIcons.Subtitles, "En qué idioma escuchas y lees", { it.toneAudio }),
+    DETAILS("Fichas y spoilers", AppIcons.EyeOff, "Qué se enseña antes de que lo veas", { it.toneDetails }),
+    ONLINE("Carátulas y datos", AppIcons.Image, "Imágenes, nombres y sinopsis de internet", { it.toneOnline }),
+    STORAGE("Almacenamiento", AppIcons.Database, "Lo que Arca guarda en este teléfono", { it.toneStorage }),
+    ABOUT("Acerca de Arca", AppIcons.Info, "Versión y actualizaciones", { it.toneNeutral }),
 }
 
 @Composable
@@ -102,6 +115,7 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
     val folders by c.repo.folders.collectAsStateWithLifecycle()
     val review by c.repo.reviewCount.collectAsStateWithLifecycle()
     val profile by c.repo.currentProfile.collectAsStateWithLifecycle()
+    val library by c.repo.library.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var sheet by remember { mutableStateOf(SettingsSheet.NONE) }
     val update by c.updater.state.collectAsStateWithLifecycle()
@@ -115,8 +129,13 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
 
     // Cada subpágina es un destino de navegación: anima y recuerda su desplazamiento como el resto.
     val page = Page.entries.firstOrNull { it.name == pageName }
+    val scroll = rememberScrollState()
+    val colors = AppTheme.colors
+    val lights = page?.tone?.invoke(colors)?.let { listOf(it, it, it) }
+        ?: listOf(colors.toneDetails, colors.toneAudio, colors.tonePlayback)
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = statusTop()).padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().ambientLight(lights) { scroll.value }.verticalScroll(scroll)
+            .padding(top = statusTop()).padding(horizontal = 16.dp),
     ) {
         val current = page
         if (current == null) {
@@ -124,20 +143,18 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
                 Avatar(profile?.name ?: "", profile?.color ?: 0xFF3A3F6BL, onClick = nav::profiles)
             }
         } else {
-            BackBar(current.title, nav::back)
+            BackBar(null, nav::back)
+            PageHeader(current)
         }
         Column(Modifier.widthIn(max = 640.dp)) {
+            val tint = current?.tone?.invoke(AppTheme.colors)
             when (current) {
                 null -> {
-                    Section("Tu biblioteca") {
-                        SettingsRow("Carpetas vigiladas", value = "${folders.size}", divider = false, icon = AppIcons.Folder, onClick = nav::folders)
-                        SettingsRow("Revisar coincidencias", badge = review, icon = AppIcons.Question, onClick = { nav.review() })
-                        SettingsRow("Copia de seguridad", icon = AppIcons.Download, onClick = nav::backup)
-                    }
+                    LibraryHeader(library, s.spoilerFree, folders.size, review, nav)
                     Section("Preferencias") {
-                        PageRow(Page.PLAYBACK, "Reanudar, saltos y decodificación", divider = false) { nav.settingsPage(it.name) }
-                        PageRow(Page.AUDIO, languagesLabel(s.languages)) { nav.settingsPage(it.name) }
-                        PageRow(Page.DETAILS, if (s.spoilerFree) "Sin spoilers activado" else "Sin spoilers desactivado") { nav.settingsPage(it.name) }
+                        PageRow(Page.PLAYBACK, playbackSummary(s), divider = false) { nav.settingsPage(it.name) }
+                        PageRow(Page.AUDIO, "${languagesLabel(s.languages)} · subtítulos ${s.subtitleSize.label}") { nav.settingsPage(it.name) }
+                        PageRow(Page.DETAILS, if (s.spoilerFree) "Ocultando lo que no has visto" else "Se muestra todo") { nav.settingsPage(it.name) }
                     }
                     Section("Contenido y datos") {
                         PageRow(Page.SCAN, if (s.scanOnOpen) "Al abrir la app" else "Sin exploración al abrir", divider = false) { nav.settingsPage(it.name) }
@@ -149,27 +166,46 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
                     }
                 }
                 Page.SCAN -> Section(null) {
-                    SwitchRow("Explorar al abrir la app", "Busca archivos nuevos en tus carpetas", s.scanOnOpen, divider = false) { v ->
+                    SwitchRow(
+                        "Explorar al abrir la app", "Busca archivos nuevos en tus carpetas", s.scanOnOpen, divider = false,
+                        icon = AppIcons.Refresh, iconTint = tint,
+                    ) { v ->
                         scope.launch { c.prefs.setScanOnOpen(v) }
                     }
-                    SwitchRow("Ignorar muestras y extras", "Deja fuera tráilers, «sample» y similares", s.ignoreSamples) { v ->
+                    SwitchRow(
+                        "Ignorar muestras y extras", "Deja fuera tráilers, «sample» y similares", s.ignoreSamples,
+                        icon = AppIcons.Filter, iconTint = tint,
+                    ) { v ->
                         scope.launch { c.prefs.setIgnoreSamples(v); c.scanner.start() }
                     }
                 }
                 Page.PLAYBACK -> {
                     Section("Continuidad") {
-                        SwitchRow("Reanudar donde lo dejé", null, s.resume, divider = false) { v -> scope.launch { c.prefs.setResume(v) } }
+                        SwitchRow(
+                            "Reanudar donde lo dejé", null, s.resume, divider = false,
+                            icon = AppIcons.History, iconTint = tint,
+                        ) { v -> scope.launch { c.prefs.setResume(v) } }
                         SegmentedRow(
                             "Retroceder al reanudar", ResumeRewindChoices.map { if (it == 0) "Nada" else "$it s" },
                             ResumeRewindChoices.indexOf(s.resumeRewindSeconds).coerceAtLeast(0), enabled = s.resume,
+                            icon = AppIcons.Replay10, iconTint = tint,
                         ) { i -> scope.launch { c.prefs.setResumeRewindSeconds(ResumeRewindChoices[i]) } }
-                        SwitchRow("Siguiente episodio automático", null, s.autoNext) { v -> scope.launch { c.prefs.setAutoNext(v) } }
+                        SwitchRow(
+                            "Siguiente episodio automático", null, s.autoNext,
+                            icon = AppIcons.SkipNext, iconTint = tint,
+                        ) { v -> scope.launch { c.prefs.setAutoNext(v) } }
                     }
                     Section("Controles") {
-                        SegmentedRow("Salto con doble toque", SkipChoices.map { "$it s" }, SkipChoices.indexOf(s.skipSeconds), divider = false) { i ->
+                        SegmentedRow(
+                            "Salto con doble toque", SkipChoices.map { "$it s" }, SkipChoices.indexOf(s.skipSeconds), divider = false,
+                            icon = AppIcons.Forward10, iconTint = tint,
+                        ) { i ->
                             scope.launch { c.prefs.setSkipSeconds(SkipChoices[i]) }
                         }
-                        SwitchRow("Barra de progreso fina", "Visible abajo cuando se ocultan los controles", s.playerProgressBar) { v ->
+                        SwitchRow(
+                            "Barra de progreso fina", "Visible abajo cuando se ocultan los controles", s.playerProgressBar,
+                            icon = AppIcons.Minus, iconTint = tint,
+                        ) { v ->
                             scope.launch { c.prefs.setPlayerProgressBar(v) }
                         }
                     }
@@ -178,24 +214,38 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
                             "Decodificación", divider = false,
                             subtitle = if (s.decoder == DecoderMode.HARDWARE) "Hardware, con recurso a software" else "Siempre por software",
                             onClick = { sheet = SettingsSheet.DECODER },
+                            icon = AppIcons.Monitor, iconTint = tint,
                         )
                     }
                 }
                 Page.AUDIO -> {
                     Section("Idioma") {
-                        SettingsRow("Idioma preferido", subtitle = languagesLabel(s.languages), divider = false, onClick = { sheet = SettingsSheet.LANGUAGE })
+                        SettingsRow(
+                            "Idioma preferido", subtitle = languagesLabel(s.languages), divider = false,
+                            onClick = { sheet = SettingsSheet.LANGUAGE },
+                            icon = AppIcons.Audio, iconTint = tint,
+                        )
                     }
                     Section("Subtítulos") {
-                        SegmentedRow("Tamaño", SubtitleSize.entries.map { it.label }, s.subtitleSize.ordinal, divider = false) { i ->
+                        SegmentedRow(
+                            "Tamaño", SubtitleSize.entries.map { it.label }, s.subtitleSize.ordinal, divider = false,
+                            icon = AppIcons.Subtitles, iconTint = tint,
+                        ) { i ->
                             scope.launch { c.prefs.setSubtitleSize(SubtitleSize.entries[i]) }
                         }
                     }
                 }
                 Page.DETAILS -> Section(null) {
-                    SwitchRow("Sin spoilers", "Oculta foto, título y sinopsis de lo no visto. Ajustable por serie en «⋮»", s.spoilerFree, divider = false) { v ->
+                    SwitchRow(
+                        "Sin spoilers", "Oculta foto, título y sinopsis de lo no visto. Ajustable por serie en «⋮»", s.spoilerFree, divider = false,
+                        icon = AppIcons.EyeOff, iconTint = tint,
+                    ) { v ->
                         scope.launch { c.prefs.setSpoilerFree(v) }
                     }
-                    SwitchRow("Fondo por temporada", "La ficha usa la carátula de la temporada que miras", s.seasonArt) { v ->
+                    SwitchRow(
+                        "Fondo por temporada", "La ficha usa la carátula de la temporada que miras", s.seasonArt,
+                        icon = AppIcons.Image, iconTint = tint,
+                    ) { v ->
                         scope.launch { c.prefs.setSeasonArt(v) }
                     }
                 }
@@ -208,11 +258,20 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
                                 s.tmdbEffectiveKey.isNotBlank() -> "Incluida en Arca"
                                 else -> "Falta: necesaria para bajar carátulas y nombres"
                             },
+                            icon = AppIcons.Lock, iconTint = tint,
                         )
-                        SettingsRow("Idioma de los datos", subtitle = com.themralex.arca.ui.components.metaLangName(s.metaLang), onClick = { sheet = SettingsSheet.META_LANG })
+                        SettingsRow(
+                            "Idioma de los datos", subtitle = com.themralex.arca.ui.components.metaLangName(s.metaLang),
+                            onClick = { sheet = SettingsSheet.META_LANG },
+                            icon = AppIcons.Lines, iconTint = tint,
+                        )
                     }
                     Section("Series") {
-                        SettingsRow("Numeración de corrido", subtitle = absoluteModeLabel(s.absoluteMode), divider = false, onClick = { sheet = SettingsSheet.ABSOLUTE })
+                        SettingsRow(
+                            "Numeración de corrido", subtitle = absoluteModeLabel(s.absoluteMode), divider = false,
+                            onClick = { sheet = SettingsSheet.ABSOLUTE },
+                            icon = AppIcons.Sort, iconTint = tint,
+                        )
                     }
                     Footnote("La numeración de corrido es típica del anime: archivos del 1 al 138 que TMDB reparte en temporadas.")
                 }
@@ -221,18 +280,27 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
                         SettingsRow(
                             "Miniaturas", value = if (cache >= 0) Fmt.size(cache) else "…", divider = false,
                             subtitle = "Se vuelven a generar al explorar", onClick = { sheet = SettingsSheet.CACHE },
+                            icon = AppIcons.Image, iconTint = tint,
                         )
                         SettingsRow(
                             "Datos descargados", value = if (metaSize >= 0) Fmt.size(metaSize) else "…",
                             subtitle = "Carátulas y textos de TMDB", onClick = { sheet = SettingsSheet.META_CLEAR },
+                            icon = AppIcons.Download, iconTint = tint,
                         )
                     }
                     Footnote("Borrar estos datos no toca tus archivos ni tu progreso.")
                 }
                 Page.ABOUT -> {
                     Section("Actualizaciones") {
-                        SettingsRow("Buscar ahora", subtitle = updateLabel(update), divider = false, onClick = { c.updater.check(manual = true) })
-                        SwitchRow("Buscar al abrir la app", null, autoUpdate) { v -> autoUpdate = v; c.updater.auto = v }
+                        SettingsRow(
+                            "Buscar ahora", subtitle = updateLabel(update), divider = false,
+                            onClick = { c.updater.check(manual = true) },
+                            icon = AppIcons.Refresh, iconTint = tint,
+                        )
+                        SwitchRow(
+                            "Buscar al abrir la app", null, autoUpdate,
+                            icon = AppIcons.Clock, iconTint = tint,
+                        ) { v -> autoUpdate = v; c.updater.auto = v }
                     }
                     Footnote("Arca solo lee tus archivos: nunca los mueve, renombra ni borra. Todo vive en este teléfono.")
                     Footnote("Versión ${BuildConfig.VERSION_NAME}. Este producto usa la API de TMDB pero no está respaldado ni certificado por TMDB.")
@@ -341,23 +409,148 @@ fun languagesLabel(langs: List<String>): String {
     }
 }
 
+private fun playbackSummary(s: Settings): String {
+    val resume = when {
+        !s.resume -> "sin reanudar"
+        s.resumeRewindSeconds == 0 -> "reanuda donde lo dejaste"
+        else -> "reanuda ${s.resumeRewindSeconds} s antes"
+    }
+    return "Saltos de ${s.skipSeconds} s · $resume"
+}
+
+@Composable
+private fun PageHeader(page: Page) {
+    Column(Modifier.padding(start = 4.dp, top = 4.dp)) {
+        IconTile(page.icon, page.tone(AppTheme.colors), size = 52.dp)
+        Text(page.title, style = DisplayM, color = AppTheme.colors.textHi, modifier = Modifier.padding(top = 14.dp))
+        Text(page.about, style = label(13f, 500), color = AppTheme.colors.textMuted, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/**
+ * La luz de Ajustes: tres focos difusos detrás del contenido. Suben a media velocidad y se atenúan
+ * al desplazarse, lo que da profundidad. El desplazamiento se lee al dibujar, así no recompone nada.
+ */
+private fun Modifier.ambientLight(tones: List<Color>, scroll: () -> Int): Modifier = drawBehind {
+    val y = scroll()
+    val fade = 1f - (y / 600.dp.toPx()).coerceIn(0f, 0.65f)
+    fun light(tone: Color, x: Float, top: Float, radius: Float, alpha: Float) {
+        val center = Offset(size.width * x, top.dp.toPx() - y * 0.5f)
+        val r = radius.dp.toPx()
+        val a = alpha * fade
+        // Varias paradas imitan una caída suave; con solo dos se ve el borde del círculo.
+        drawCircle(
+            Brush.radialGradient(
+                0f to tone.copy(alpha = a), 0.35f to tone.copy(alpha = a * 0.6f),
+                0.7f to tone.copy(alpha = a * 0.16f), 1f to Color.Transparent,
+                center = center, radius = r,
+            ),
+            radius = r, center = center,
+        )
+    }
+    light(tones[0], x = 0.05f, top = 110f, radius = 270f, alpha = 0.38f)
+    light(tones[1], x = 1f, top = 220f, radius = 290f, alpha = 0.34f)
+    light(tones[2], x = 0.45f, top = 470f, radius = 330f, alpha = 0.24f)
+}
+
+private data class WallArt(val title: String, val poster: String?, val frame: String?)
+
+/** La portada de Ajustes abre con tus carátulas: el color sale de lo que tienes guardado. */
+@Composable
+private fun LibraryHeader(library: Library, spoilerFree: Boolean, folders: Int, review: Int, nav: Nav) {
+    val c = AppTheme.colors
+    val shape = RoundedCornerShape(22.dp)
+    val wall = remember(library, spoilerFree) {
+        // Con «Sin spoilers» no se usan fotogramas, solo carátulas.
+        val art = (library.movies.map { it.addedAt to WallArt(it.title, it.posterUri, it.thumbPath.takeUnless { spoilerFree }) } +
+            library.shows.map { it.addedAt to WallArt(it.title, it.posterUri, null) })
+            .sortedWith(compareByDescending<Pair<Long, WallArt>> { it.second.poster != null }.thenByDescending { it.first })
+            .take(10).map { it.second }
+            .ifEmpty { listOf("Arca", "Cine", "Series", "Noche", "Viaje").map { WallArt(it, null, null) } }
+        List(10) { art[it % art.size] }
+    }
+    Box(
+        Modifier.fillMaxWidth().padding(top = 14.dp).height(184.dp).clip(shape)
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.04f))), shape),
+    ) {
+        Row(
+            Modifier.wrapContentSize(unbounded = true, align = Alignment.TopCenter)
+                .graphicsLayer { rotationZ = -8f; translationY = -34.dp.toPx() },
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            wall.forEach { a ->
+                ArtBox(a.title, a.poster, a.frame, Modifier.size(82.dp, 250.dp), showTitle = false)
+            }
+        }
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.2f to Color.Transparent, 1f to c.bg.copy(alpha = 0.95f))))
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+            Text("Tu biblioteca", style = DisplayM.onArt(), color = c.textHi)
+            Text(
+                if (library.loaded) {
+                    "${Fmt.plural(library.movies.size, "película", "películas")} · ${Fmt.plural(library.shows.size, "serie", "series")}"
+                } else "Cargando…",
+                style = label(12.5f, 600).onArt(), color = c.textPrimary,
+            )
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val chip = Modifier.weight(1f)
+        LibraryChip("Carpetas", folders, chip, onClick = nav::folders)
+        LibraryChip("Revisar", review, chip, if (review > 0) c.resume else c.textPrimary) { nav.review() }
+        LibraryChip("Copia", null, chip, onClick = nav::backup)
+    }
+}
+
+@Composable
+private fun LibraryChip(
+    text: String,
+    count: Int?,
+    modifier: Modifier,
+    color: Color = AppTheme.colors.textPrimary,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier.height(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.07f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(if (count != null && count > 0) "$text $count" else text, style = label(12.5f, 700), color = color, maxLines = 1)
+    }
+}
+
 /** Grupo de filas con rótulo opcional. */
 @Composable
 private fun Section(title: String?, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    if (title != null) Overline(title, Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp))
+    if (title != null) {
+        Text(
+            title, style = DisplayS.copy(fontSize = 16.sp), color = AppTheme.colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 10.dp),
+        )
+    }
     else Spacer(Modifier.height(16.dp))
-    SettingsGroup(content = content)
+    SettingsGroup(glass = true, content = content)
 }
 
 @Composable
 private fun PageRow(page: Page, summary: String, divider: Boolean = true, open: (Page) -> Unit) {
-    SettingsRow(page.title, subtitle = summary, icon = page.icon, divider = divider, onClick = { open(page) })
+    SettingsRow(page.title, subtitle = summary, icon = page.icon, iconTint = page.tone(AppTheme.colors), divider = divider, onClick = { open(page) })
 }
 
 /** Toda la fila conmuta, no solo el interruptor. */
 @Composable
-private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, divider: Boolean = true, onChange: (Boolean) -> Unit) {
-    SettingsRow(title, subtitle = subtitle, divider = divider, onClick = { onChange(!checked) }, trailing = { AppSwitch(checked, onChange) })
+private fun SwitchRow(
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    divider: Boolean = true,
+    icon: ImageVector? = null,
+    iconTint: Color? = null,
+    onChange: (Boolean) -> Unit,
+) {
+    SettingsRow(
+        title, subtitle = subtitle, divider = divider, icon = icon, iconTint = iconTint,
+        onClick = { onChange(!checked) }, trailing = { AppSwitch(checked, onChange) },
+    )
 }
 
 /** Pocas opciones cortas: se eligen ahí mismo, sin abrir una hoja. */
@@ -368,11 +561,19 @@ private fun SegmentedRow(
     selected: Int,
     divider: Boolean = true,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
+    iconTint: Color? = null,
     onSelect: (Int) -> Unit,
 ) {
     if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(title, style = label(13.5f, 600), color = if (enabled) AppTheme.colors.textPrimary else AppTheme.colors.textDisabled)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null && iconTint != null) {
+                IconTile(icon, if (enabled) iconTint else AppTheme.colors.textDisabled)
+                Spacer(Modifier.width(14.dp))
+            }
+            Text(title, style = label(14f, 700), color = if (enabled) AppTheme.colors.textPrimary else AppTheme.colors.textDisabled)
+        }
         Spacer(Modifier.height(10.dp))
         SegmentedTabs(options, selected, onSelect, enabled = enabled)
     }
@@ -454,7 +655,7 @@ fun ProfilesScreen(nav: Nav) {
             val shape = RoundedCornerShape(18.dp)
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp).clip(shape)
-                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(cur.color).copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f))))
+                    .background(Brush.linearGradient(listOf(Color(cur.color).copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f))))
                     .border(1.dp, Color.White.copy(alpha = 0.1f), shape).onClick { editing = cur }.padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
