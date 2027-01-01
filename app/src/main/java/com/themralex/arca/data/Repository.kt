@@ -20,6 +20,7 @@ import com.themralex.arca.data.model.Movie
 import com.themralex.arca.data.model.Show
 import com.themralex.arca.data.parse.CompactReading
 import com.themralex.arca.data.parse.FolderKind
+import com.themralex.arca.data.parse.FolderInference
 import com.themralex.arca.data.parse.NameParser
 import com.themralex.arca.data.scan.MediaProbe
 import com.themralex.arca.data.scan.Saf
@@ -213,6 +214,44 @@ class Repository(
                 status = FileStatus.IDENTIFIED, reason = null,
             )
         })
+        scanner.rebuildLibrary()
+    }
+
+    /** Archivos dudosos que el escáner leyó juntos, como hermanos de una misma carpeta. */
+    data class GroupProposal(val folderId: Long, val parentDocId: String, val group: String, val files: List<FileEntity>) {
+        val id: String get() = "$folderId|$parentDocId|$group"
+    }
+
+    fun groupProposals(pending: List<FileEntity>): List<GroupProposal> = pending
+        .filter {
+            it.status == FileStatus.DOUBTFUL && it.kind == FileKind.EPISODE && it.confidence == FolderInference.MEDIUM &&
+                it.compactToken == null && it.rawEpisode != null && it.guessEpisode != null && it.guessTitle != null
+        }
+        .groupBy { f ->
+            val root = folders.value.firstOrNull { it.id == f.folderId }?.name.orEmpty()
+            val group = FolderInference.groupKey(f.name, f.relPath.split('/').dropLast(1), root).orEmpty()
+            Triple(f.folderId, f.parentDocId, group)
+        }
+        .map { (k, files) -> GroupProposal(k.first, k.second, k.third, files.sortedWith(compareBy({ it.guessEpisode }, { it.relPath }))) }
+        .sortedBy { it.id }
+
+    /** Acepta la propuesta entera y guarda la regla para lo que llegue después. */
+    suspend fun acceptGroup(p: GroupProposal, title: String, season: Int, firstEpisode: Int) = withContext(Dispatchers.IO) {
+        val files = db.files().getMany(p.files.map { it.id }).filter { it.manualKind == null }
+        val shift = firstEpisode - (p.files.firstOrNull()?.guessEpisode ?: return@withContext)
+        db.withTransaction {
+            db.files().updateAll(files.map { f ->
+                f.copy(
+                    manualKind = FileKind.EPISODE, manualTitle = title.trim(), manualSeason = season,
+                    manualEpisode = f.guessEpisode!! + shift, manualYear = null, status = FileStatus.IDENTIFIED, reason = null,
+                )
+            })
+            val sample = p.files.first()
+            val rule = NameParser.DirRule(season, sample.rawEpisode!! - (sample.guessEpisode!! + shift), title.trim())
+            db.rules().upsert(
+                FolderRuleEntity(folderId = p.folderId, pattern = FolderInference.rulePattern(p.parentDocId, p.group), interpretation = rule.encode()),
+            )
+        }
         scanner.rebuildLibrary()
     }
 

@@ -16,6 +16,7 @@ import com.themralex.arca.data.db.MovieEntity
 import com.themralex.arca.data.db.ShowEntity
 import com.themralex.arca.data.meta.Absolute
 import com.themralex.arca.data.parse.CompactReading
+import com.themralex.arca.data.parse.FolderInference
 import com.themralex.arca.data.parse.FolderKind
 import com.themralex.arca.data.parse.NameParser
 import com.themralex.arca.data.parse.ParseResult
@@ -202,80 +203,20 @@ class Scanner(
             .toMap()
         val rootName = folder.name
 
-        // 1. Vídeos: parsear y fusionar con lo que ya había.
+        // Reglas de un grupo de hermanos que confirmaste en Revisar.
+        val groupRules = rules.mapNotNull { r ->
+            val (dirId, group) = FolderInference.parsePattern(r.pattern) ?: return@mapNotNull null
+            NameParser.DirRule.decode(r.interpretation)?.let { FolderInference.GroupRule(dirId, group, it) }
+        }
+
+        // Todo el reconocimiento es puro y está en FolderInference.
         val videos = walked.filter { NameParser.isVideo(it.doc.name) }
-        val parsed = videos.map { w ->
-            w to NameParser.parse(w.doc.name, w.dirs, folder.kind, rootName, compactRule, settings.ignoreSamples)
-        }.toMutableList()
-
-        // 2. Ambigüedad de números compactos resuelta por el resto de la carpeta.
-        if (compactRule == null) {
-            val groups = parsed.withIndex()
-                .filter { (_, p) -> p.second.compactNumber != null && p.second.compactNumber!! < 1000 && p.second.altSeason != null }
-                .groupBy { (_, p) -> p.first.parentDocId + "|" + NameParser.key(p.second.title ?: "") }
-            for ((_, items) in groups) {
-                // Se decide con todos los compactos del grupo, también los que no son ambiguos (S110).
-                val all = parsed.filter { p ->
-                    p.first.parentDocId == items.first().value.first.parentDocId &&
-                        p.second.compactNumber != null && p.second.compactNumber!! < 1000 &&
-                        NameParser.key(p.second.title ?: "") == NameParser.key(items.first().value.second.title ?: "")
-                }.map { it.second.compactNumber!! }
-                val reading = NameParser.resolveCompactGroup(all) ?: continue
-                for ((idx, p) in items) {
-                    val n = p.second.compactNumber!!
-                    val (s, e) = if (reading == CompactReading.SEE) (n / 100) to (n % 100) else (n / 10) to (n % 10)
-                    parsed[idx] = p.first to p.second.copy(
-                        season = s, episode = e, confidence = 88, reason = null, altSeason = null, altEpisode = null,
-                    )
-                }
-            }
-        }
-
-        // 2.5. Carpeta numerada de corrido (estilo anime): "70.mp4", "InuYasha - 100 Latino.mp4".
-        // Se decide con la carpeta entera: si sus números van seguidos, son episodios de verdad
-        // y no temporada+episodio compactos (el 100 no es T1·E00, es el episodio 100).
-        if (folder.kind != FolderKind.MOVIES) for ((_, items) in parsed.withIndex().groupBy { it.value.first.parentDocId }) {
-            val dirName = items.first().value.first.dirs.lastOrNull()
-            val fixes = NameParser.plainNumberingFixes(
-                items.map { it.value.first.doc.name to it.value.second }, dirName, rootName, CONFIDENCE_THRESHOLD,
-            )
-            for ((i, fixed) in fixes) {
-                val at = items[i].index
-                parsed[at] = parsed[at].first to fixed
-            }
-        }
-
-        // 3. Numeración seguida entre temporadas: la carpeta 2 empieza en el 31 porque la 1 acaba en el 30.
-        val refs = parsed.mapNotNull { (_, p) ->
-            if (p.kind == ParsedKind.EPISODE && p.title != null && p.season != null && p.episode != null)
-                NameParser.EpRef(NameParser.key(p.title), p.season, p.episode, p.seasonFromFolder) else null
-        }
-        val offsets = NameParser.absoluteOffsets(refs)
-        if (offsets.isNotEmpty()) for (i in parsed.indices) {
-            val (w, p) = parsed[i]
-            if (p.kind != ParsedKind.EPISODE || p.title == null || p.season == null || p.episode == null) continue
-            val r = offsets[NameParser.key(p.title) to p.season] ?: continue
-            val e = p.episode - r.offset
-            parsed[i] = w to p.copy(
-                episode = e, episodeEnd = p.episodeEnd?.minus(r.offset), rawEpisode = p.episode,
-                confidence = if (r.sure) maxOf(p.confidence, 88) else minOf(p.confidence, 65),
-                reason = if (r.sure) null else "numeración seguida: ¿el ${p.episode} es T${p.season}·E%02d?".format(e),
-            )
-        }
-
-        // 4. Lo que tú enseñaste manda sobre todo lo anterior.
-        if (dirRules.isNotEmpty()) for (i in parsed.indices) {
-            val (w, p) = parsed[i]
-            val rule = dirRules[w.parentDocId] ?: continue
-            if (p.kind == ParsedKind.IGNORED) continue
-            val raw = p.rawEpisode ?: p.episode ?: NameParser.numberHint(w.doc.name) ?: continue
-            val e = raw - rule.offset
-            if (e < 0) continue
-            parsed[i] = w to p.copy(
-                kind = ParsedKind.EPISODE, title = rule.title, season = rule.season, episode = e, episodeEnd = null,
-                rawEpisode = raw, confidence = 100, reason = null, altSeason = null, altEpisode = null,
-            )
-        }
+        val parentOf = videos.associate { it.doc.id to it.parentDocId }
+        val results = FolderInference.resolve(
+            videos.map { FolderInference.Video(it.doc.id, it.doc.name, it.dirs) }, folder.kind, rootName,
+            compactRule, settings.ignoreSamples, dirRules, groupRules, dirIdOf = { parentOf.getValue(it.id) },
+        )
+        val parsed = videos.map { it to results.getValue(it.doc.id) }
 
         val now = System.currentTimeMillis()
         val keepIds = HashSet<Long>()
@@ -425,6 +366,7 @@ class Scanner(
             kind == FileKind.IGNORED -> FileStatus.IGNORED
             kind == FileKind.UNKNOWN -> FileStatus.UNIDENTIFIED
             p.title == null -> FileStatus.UNIDENTIFIED
+            kind == FileKind.EPISODE && p.confidence < 50 -> FileStatus.UNIDENTIFIED
             p.confidence >= CONFIDENCE_THRESHOLD -> FileStatus.IDENTIFIED
             else -> FileStatus.DOUBTFUL
         }
@@ -455,7 +397,7 @@ class Scanner(
                 if (f.status == FileStatus.DUPLICATE) updates += f.copy(status = FileStatus.IDENTIFIED, reason = null)
                 continue
             }
-            val best = g.maxWith(compareBy<FileEntity>({ it.preferred }, { it.height }, { it.size }))
+            val best = g.maxWith(compareBy<FileEntity>({ it.preferred }, { it.height }, { it.size }, { it.relPath }))
             for (f in g) {
                 val st = if (f.id == best.id) FileStatus.IDENTIFIED else FileStatus.DUPLICATE
                 val reason = if (st == FileStatus.DUPLICATE) "Duplicado de otra versión" else null
@@ -473,6 +415,7 @@ class Scanner(
         val folders = db.folders().allNow().associateBy { it.id }
         val files = folders.keys.flatMap { db.files().inFolder(it) }
             .filter { it.status == FileStatus.IDENTIFIED && !it.hidden }
+            .sortedWith(compareBy({ it.folderId }, { it.relPath }))
 
         val movies = files.filter { effectiveKind(it) == FileKind.MOVIE }.map { f ->
             val title = f.manualTitle ?: f.nfoTitle ?: f.guessTitle ?: NameParser.baseName(f.name)
@@ -536,7 +479,7 @@ class Scanner(
         }
     }
 
-    private fun mostCommon(list: List<String>): String? = list.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+    private fun mostCommon(list: List<String>): String? = list.groupingBy { it }.eachCount().toSortedMap().maxByOrNull { it.value }?.key
 
     // ------------------------------------------------------------------ análisis técnico
 

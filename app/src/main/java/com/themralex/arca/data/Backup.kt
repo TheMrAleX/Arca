@@ -10,6 +10,7 @@ import com.themralex.arca.data.db.FileStatus
 import com.themralex.arca.data.db.FolderEntity
 import com.themralex.arca.data.db.FolderRuleEntity
 import com.themralex.arca.data.db.ProgressEntity
+import com.themralex.arca.data.parse.FolderInference
 import com.themralex.arca.data.parse.NameParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -224,13 +225,13 @@ class BackupManager(
         // Una regla de subcarpeta se identifica por el id que le dio el proveedor de documentos.
         // Se guarda también su ruta, que es lo único que sobrevive seguro a una reinstalación.
         val dirPaths = HashMap<String, String>()
-        if (rules.any { it.pattern.startsWith(NameParser.DirRule.PREFIX) }) {
+        if (rules.any { ruleDirId(it.pattern) != null }) {
             for (f in db.files().inFolder(folder.id)) {
                 dirPaths.getOrPut(f.parentDocId) { f.relPath.substringBeforeLast('/', "") }
             }
         }
         rules.map { r ->
-            val docId = r.pattern.removePrefix(NameParser.DirRule.PREFIX).takeIf { it != r.pattern }
+            val docId = ruleDirId(r.pattern)
             Backup.Rule(folder.treeUri, r.pattern, r.interpretation, docId?.let { dirPaths[it] }.orEmpty())
         }
     }
@@ -455,10 +456,16 @@ class BackupManager(
      * pero no está garantizado. Si la copia trae la ruta y esa ruta está explorada, manda la ruta.
      */
     private fun remap(r: Backup.Rule, byDir: Map<String, String>): String {
-        if (!r.pattern.startsWith(NameParser.DirRule.PREFIX) || r.dirPath.isEmpty()) return r.pattern
+        val old = ruleDirId(r.pattern)
+        if (old == null || r.dirPath.isEmpty()) return r.pattern
         val docId = byDir[r.dirPath] ?: return r.pattern
-        return NameParser.DirRule.PREFIX + docId
+        val group = FolderInference.parsePattern(r.pattern)?.second
+        return if (group != null) FolderInference.rulePattern(docId, group) else NameParser.DirRule.PREFIX + docId
     }
+
+    /** Subcarpeta a la que apunta una regla, si apunta a una. */
+    private fun ruleDirId(pattern: String): String? = FolderInference.parsePattern(pattern)?.first
+        ?: pattern.removePrefix(NameParser.DirRule.PREFIX).takeIf { it != pattern }
 
     private fun FileEntity.withDecision(d: Backup.Decision): FileEntity {
         val kind = d.kind?.let { runCatching { FileKind.valueOf(it) }.getOrNull() }
