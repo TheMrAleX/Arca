@@ -1,3 +1,4 @@
+import java.security.MessageDigest
 import java.util.Properties
 
 plugins {
@@ -20,7 +21,7 @@ val tmdbKey = providers.environmentVariable("TMDB_KEY").orNull?.takeIf { it.isNo
         ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("tmdb.key") }
     ?: ""
 // La misma máscara que en BuiltInKey.kt.
-val tmdbMask = java.security.MessageDigest.getInstance("SHA-256").digest("arca:tmdb".toByteArray())
+val tmdbMask = MessageDigest.getInstance("SHA-256").digest("arca:tmdb".toByteArray())
 val tmdbPacked = tmdbKey.trim().toByteArray()
     .mapIndexed { i, b -> (b.toInt() xor tmdbMask[i % tmdbMask.size].toInt()).toByte() }
     .joinToString(",", "new byte[]{", "}")
