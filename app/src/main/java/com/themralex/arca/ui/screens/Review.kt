@@ -90,7 +90,11 @@ fun ReviewScreen(nav: Nav, folderId: Long?, focusFileId: Long?) {
     }
     var expanded by rememberSaveable { mutableStateOf(focusFileId ?: -1L) }
     val expandedId = if (list.any { it.id == expanded }) expanded else list.firstOrNull { it.id !in skipped }?.id ?: -1L
-    val safe = list.filter { it.isSafe() && it.id != expandedId }
+    val dissolved = remember { mutableStateListOf<String>() }
+    val groups = c.repo.groupProposals(pending).filter { it.id !in dissolved }
+    val grouped = groups.flatMap { g -> g.files.map { it.id } }.toSet()
+    val singles = list.filter { it.id !in grouped || it.id == focusFileId }
+    val safe = list.filter { it.isSafe() && it.id != expandedId && it.id !in grouped }
     val theme = AppTheme.colors
 
     Box(Modifier.fillMaxSize()) {
@@ -130,7 +134,14 @@ fun ReviewScreen(nav: Nav, folderId: Long?, focusFileId: Long?) {
                     )
                 }
             }
-            items(list, key = { it.id }) { f ->
+            items(groups, key = { it.id }) { g ->
+                GroupCard(
+                    g,
+                    onAccept = { title, season, first -> scope.launch { c.repo.acceptGroup(g, title, season, first) } },
+                    onSplit = { dissolved.add(g.id) },
+                )
+            }
+            items(singles, key = { it.id }) { f ->
                 if (f.id == expandedId) {
                     ExpandedCard(
                         f,
@@ -167,6 +178,69 @@ fun ReviewScreen(nav: Nav, folderId: Long?, focusFileId: Long?) {
                     { scope.launch { c.repo.acceptGuess(safe.map { it.id }) } }, Modifier.fillMaxWidth(), height = 50.dp,
                 )
             }
+        }
+    }
+}
+
+/** Propuesta de un grupo de hermanos: se edita una vez y se ve el antes y el después. */
+@Composable
+private fun GroupCard(
+    g: com.themralex.arca.data.Repository.GroupProposal,
+    onAccept: (String, Int, Int) -> Unit,
+    onSplit: () -> Unit,
+) {
+    val c = AppTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    val head = g.files.first()
+    var show by rememberSaveable(g.id) { mutableStateOf(head.guessTitle.orEmpty()) }
+    var season by rememberSaveable(g.id) { mutableStateOf((head.guessSeason ?: 1).toString()) }
+    var first by rememberSaveable(g.id) { mutableStateOf((head.guessEpisode ?: 1).toString()) }
+    var all by rememberSaveable(g.id) { mutableStateOf(false) }
+    val s = season.toIntOrNull()
+    val e = first.toIntOrNull()
+    val shift = (e ?: head.guessEpisode ?: 1) - (head.guessEpisode ?: 1)
+
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(c.accent.copy(alpha = 0.10f)).border(1.dp, c.accent.copy(alpha = 0.45f), shape).padding(14.dp),
+    ) {
+        Text(
+            if (g.files.size == 1) "¿Es un episodio?" else "¿Estos ${g.files.size} son de la misma serie?",
+            style = label(14f, 800), color = c.textPrimary,
+        )
+        head.reason?.let { Text(it, style = label(11.5f, 500), color = c.textMuted, modifier = Modifier.padding(top = 4.dp)) }
+        FieldLabel("Serie")
+        AppTextField(show, { show = it }, Modifier.fillMaxWidth(), placeholder = "Nombre de la serie")
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                FieldLabel("Temporada", top = 0.dp)
+                AppTextField(season, { season = it.filter(Char::isDigit).take(3) }, Modifier.fillMaxWidth(), numeric = true)
+            }
+            Column(Modifier.weight(1f)) {
+                FieldLabel("Primer episodio", top = 0.dp)
+                AppTextField(first, { first = it.filter(Char::isDigit).take(4) }, Modifier.fillMaxWidth(), numeric = true)
+            }
+        }
+        Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            (if (all) g.files else g.files.take(4)).forEach { f ->
+                Column {
+                    Text(f.name, style = MonoText.copy(fontSize = 11.sp), color = Color(0xFFD6DAE0), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "→  ${show.ifBlank { "?" }} · T${s ?: "?"} · E${((f.guessEpisode ?: 1) + shift).toString().padStart(2, '0')}",
+                        style = label(11.5f, 800), color = c.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        if (g.files.size > 4) {
+            GlassPill(if (all) "Ver menos" else "Ver los ${g.files.size}", { all = !all }, Modifier.padding(top = 8.dp), height = 34.dp, fontSize = 12f)
+        }
+        Text("Lo que añadas después con el mismo tipo de nombre entrará solo.", style = label(11f, 500), color = c.textFaint, modifier = Modifier.padding(top = 8.dp))
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PrimaryPill(
+                "Aceptar la carpeta", { onAccept(show, s!!, e!!) },
+                Modifier.weight(1f), height = 44.dp, enabled = show.isNotBlank() && s != null && e != null,
+            )
+            GlassPill("Una a una", onSplit, height = 44.dp, fontSize = 13f, textColor = c.textSecondary)
         }
     }
 }
