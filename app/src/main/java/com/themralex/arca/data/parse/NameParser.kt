@@ -97,6 +97,10 @@ object NameParser {
     private val reSxxEyy = Regex(
         "(?i)(?<![\\p{L}\\p{N}])S(\\d{1,2})[ ._-]?E(\\d{1,3})(?:[ ._-]?(?:E|-E?)(\\d{1,3}))?(?!\\d)"
     )
+    /** SxxEyy pegado al título ("CYBRPNK22S02E10"): solo con la forma estricta de dos cifras. */
+    private val reSxxEyyGlued = Regex("(?i)S(\\d{2})E(\\d{2})(?!\\d)")
+    /** Doble episodio suelto en carpeta de temporada: "01-02". */
+    private val reRange = Regex("^\\s*(\\d{1,3})\\s*-\\s*(\\d{1,3})\\s*$")
     private val reNxNN = Regex("(?i)(?<![\\p{L}\\p{N}])(\\d{1,2})x(\\d{2,3})(?:[-x](\\d{2,3}))?(?!\\d)")
     private val reSpaced = Regex("(?i)(?<![\\p{L}\\p{N}])(?:S|Season|Temp(?:orada)?\\.?)\\s*(\\d{1,2})\\s*(?:E|Ep(?:isod(?:e|io))?\\.?|Cap(?:[ií]tulo)?\\.?)\\s*(\\d{1,3})(?!\\d)")
     private val reTemporadaCap = Regex(
@@ -136,6 +140,15 @@ object NameParser {
     fun isHidden(name: String) = name.startsWith(".")
 
     fun isIgnoredDir(name: String) = name.trim().lowercase() in IGNORED_DIRS
+
+    private val GENERIC_DIRS = setOf(
+        "download", "downloads", "descargas", "descarga", "pelis", "peliculas", "movies", "video", "videos",
+        "series", "anime", "tv", "cosas", "nuevo", "nueva carpeta", "telegram", "telegram video",
+        "whatsapp video", "camera", "dcim", "bluetooth", "media", "varios", "otros",
+    )
+
+    /** Carpeta cuyo nombre no dice de qué serie es. */
+    fun isGenericDir(name: String) = key(name) in GENERIC_DIRS
 
     fun isSample(name: String): Boolean {
         val b = baseName(name).lowercase()
@@ -256,7 +269,7 @@ object NameParser {
             seasonDirIndex == 0 -> rootName?.takeIf { kind != FolderKind.MOVIES }
             dirs.isNotEmpty() -> dirs.last()
             else -> null
-        }
+        }?.takeUnless { isGenericDir(it) }
         val showFromDir = showDir?.let { titleFromDir(it) }
 
         val yearHint = reParenYear.find(base)?.groupValues?.get(1)?.toInt()
@@ -279,7 +292,7 @@ object NameParser {
                 )
             var title = if (useDir) showFromDir!!.first else fileTitle
             var showYear = if (useDir) showFromDir!!.second else null
-            if (title == null && kind != FolderKind.MOVIES) title = rootName?.let { titleFromDir(it).first }
+            if (title == null && kind != FolderKind.MOVIES) title = rootName?.takeUnless { isGenericDir(it) }?.let { titleFromDir(it).first }
 
             val epTitle = titleOrNull(norm.substring(ep.end))?.takeIf { t ->
                 t.length >= 2 && t.any { it.isLetter() } && !reOnlyNumber.matches(t) && !weakOnlyRegex.matches(t)
@@ -401,7 +414,9 @@ object NameParser {
     private fun maskJunk(s: String): String {
         var r = junkRegex.replace(s) { m -> " ".repeat(m.value.length) }
         // Grupo final "-GRP".
-        r = Regex("(?<=\\S)-[A-Za-z0-9]{2,12}$").replace(r) { m -> " ".repeat(m.value.length) }
+        r = Regex("(?<=\\S)-(?=\\d*[A-Za-z])[A-Za-z0-9]{2,12}$").replace(r) { m -> " ".repeat(m.value.length) }
+        // Versión pegada al número ("05v2").
+        r = Regex("(?i)(?<=\\d)v\\d(?!\\d)").replace(r, "  ")
         // Años: no son episodios.
         r = reYear.replace(r) { m -> " ".repeat(m.value.length) }
         return r
@@ -414,7 +429,11 @@ object NameParser {
             val e2 = m.groupValues[3].toIntOrNull()?.takeIf { it > e }
             return EpMatch(m.range.first, m.range.last + 1, s, e, e2, 98)
         }
-        reNxNN.find(norm)?.let { m ->
+        reSxxEyyGlued.find(norm)?.let { m ->
+            return EpMatch(m.range.first, m.range.last + 1, m.groupValues[1].toInt(), m.groupValues[2].toInt(), null, 92)
+        }
+        // "4x100" es un relevo, no el episodio 100 de la temporada 4.
+        reNxNN.find(norm)?.takeIf { it.groupValues[2].toInt() % 100 != 0 }?.let { m ->
             val s = m.groupValues[1].toInt()
             val e = m.groupValues[2].toInt()
             val e2 = m.groupValues[3].toIntOrNull()?.takeIf { it > e }
@@ -440,6 +459,11 @@ object NameParser {
 
         // Solo un número dentro de carpeta de temporada: "07.mkv", "07 - El invitado.mkv".
         if (dirSeason != null) {
+            reRange.find(masked)?.let { m ->
+                val a = m.groupValues[1].toInt()
+                val b = m.groupValues[2].toInt()
+                if (b - a in 1..3) return EpMatch(m.range.first, m.range.last + 1, dirSeason, a, b, 85, seasonFromFolder = true)
+            }
             reOnlyNumber.find(masked)?.let { m ->
                 return EpMatch(m.range.first, m.range.last + 1, dirSeason, m.groupValues[1].toInt(), null, 85, seasonFromFolder = true)
             }
@@ -480,7 +504,8 @@ object NameParser {
     ): EpMatch? {
         val n = digits.toInt()
         val token = prefix + digits
-        if (n % 100 == 0) return null
+        // "001" es el episodio 1 con ceros delante, no la temporada 0.
+        if (n % 100 == 0 || (digits.length == 3 && digits.startsWith("0"))) return null
         if (digits.length == 4) {
             // 1010 = T10·E10: única lectura razonable.
             return EpMatch(m.range.first, m.range.last + 1, n / 100, n % 100, null, maxOf(baseConfidence, 85), compactToken = token, compactNumber = n)
@@ -562,27 +587,6 @@ object NameParser {
         return distinct.last() - distinct.first() + 1 <= distinct.size * 2
     }
 
-    /** Confianza con la que se dan por buenos los episodios releídos de una carpeta numerada. */
-    private const val PLAIN_CONFIDENCE = 86
-
-    /**
-     * Número que se puede releer como episodio de una numeración corrida. Solo de archivos que
-     * el nombre no supo colocar, o que únicamente encajaban como número compacto: lo que ya
-     * está reconocido con confianza (S01E02, 1x02, Cap.102) no se toca.
-     */
-    private fun reinterpretable(name: String, p: ParseResult, sure: Int): Int? {
-        val bareCompact = p.compactNumber != null && p.compactToken == p.compactNumber.toString()
-        val open = when (p.kind) {
-            // Un año por medio ("1 Rocky (1976)") es señal de película, no de capítulo numerado.
-            ParsedKind.UNKNOWN -> p.yearHint == null
-            ParsedKind.EPISODE -> p.confidence < sure || bareCompact
-            // Como película solo si el archivo es un número pelado ("70.mp4") y no hay año por medio.
-            ParsedKind.MOVIE -> p.year == null && p.yearHint == null && isOnlyNumber(name)
-            ParsedKind.IGNORED -> false
-        }
-        return if (open) plainNumber(name) else null
-    }
-
     /**
      * Relee de una vez una carpeta numerada de corrido (estilo anime: "70.mp4" … "138.mp4",
      * "InuYasha - 100 Latino.mp4"): mirando los números de todos sus archivos se ve que son
@@ -592,7 +596,7 @@ object NameParser {
      * @param dirName carpeta que los contiene (da el título y, si es de temporada, la temporada).
      * @param fallbackTitle título de reserva (la carpeta vigilada) si nadie más lo dice.
      * @param sure confianza a partir de la cual un archivo ya se considera bien reconocido.
-     * @return por posición en [files], la lectura corregida. Vacío si la carpeta no va así.
+     * @return por posición en [files], las lecturas que se pueden aplicar solas (ver [FolderInference]).
      */
     fun plainNumberingFixes(
         files: List<Pair<String, ParseResult>>,
@@ -600,23 +604,9 @@ object NameParser {
         fallbackTitle: String,
         sure: Int = 80,
     ): Map<Int, ParseResult> {
-        val candidates = files.withIndex().mapNotNull { (i, f) ->
-            reinterpretable(f.first, f.second, sure)?.let { i to it }
-        }
-        if (!isPlainNumbering(candidates.map { it.second })) return emptyMap()
-        val season = dirName?.let { seasonFromDir(it) }
-        // Título: el que traen los archivos que lo dicen ("InuYasha - 100"); si no, el de la carpeta.
-        val titles = candidates.mapNotNull { files[it.first].second.title }.filterNot { looksNumeric(it) }
-        val title = titles.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-            ?: titleFromDir(dirName ?: fallbackTitle).first
-        if (title.isBlank() || looksNumeric(title)) return emptyMap()
-        return candidates.associate { (i, n) ->
-            i to files[i].second.copy(
-                kind = ParsedKind.EPISODE, title = title, season = season ?: 1, episode = n, episodeEnd = null,
-                confidence = PLAIN_CONFIDENCE, reason = null, compactToken = null, compactNumber = null,
-                altSeason = null, altEpisode = null, rawEpisode = n, seasonFromFolder = season != null,
-            )
-        }
+        if (sure > FolderInference.HIGH) return emptyMap()
+        return FolderInference.infer(files, listOfNotNull(dirName), fallbackTitle)
+            .filterValues { it.kind == ParsedKind.EPISODE && it.confidence >= FolderInference.HIGH }
     }
 
     data class EpRef(val show: String, val season: Int, val episode: Int, val seasonFromFolder: Boolean)
@@ -643,7 +633,7 @@ object NameParser {
                 if (prev != null) {
                     val prevMax = prev.maxOf { it.episode }
                     if (min == prevMax + 1) out[show to season] = Renumber(prevMax, sure = true)
-                } else if (cur.all { it.seasonFromFolder } && nums.size >= 3 && (nums.last() - min + 1) <= nums.size * 3 / 2 + 1) {
+                } else if (min > 12 && cur.all { it.seasonFromFolder } && nums.size >= 3 && (nums.last() - min + 1) <= nums.size * 3 / 2 + 1) {
                     out[show to season] = Renumber(min - 1, sure = false)
                 }
             }
