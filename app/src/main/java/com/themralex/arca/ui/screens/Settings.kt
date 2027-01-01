@@ -141,7 +141,7 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
                     }
                     Section("Contenido y datos") {
                         PageRow(Page.SCAN, if (s.scanOnOpen) "Al abrir la app" else "Sin exploración al abrir", divider = false) { nav.settingsPage(it.name) }
-                        PageRow(Page.ONLINE, if (s.tmdbKey.isBlank()) "Falta la clave de TMDB" else "TMDB conectado") { nav.settingsPage(it.name) }
+                        PageRow(Page.ONLINE, if (s.tmdbEffectiveKey.isBlank()) "Falta la clave de TMDB" else "TMDB conectado") { nav.settingsPage(it.name) }
                         PageRow(Page.STORAGE, if (cache >= 0 && metaSize >= 0) "${Fmt.size(cache + metaSize)} en uso" else "Calculando…") { nav.settingsPage(it.name) }
                     }
                     Section(null) {
@@ -203,7 +203,11 @@ fun SettingsScreen(nav: Nav, pageName: String? = null) {
                     Section("TMDB") {
                         SettingsRow(
                             "Clave de API", divider = false, onClick = { sheet = SettingsSheet.TMDB_KEY },
-                            subtitle = if (s.tmdbKey.isBlank()) "Falta: necesaria para bajar carátulas y nombres" else "Configurada",
+                            subtitle = when {
+                                s.tmdbKey.isNotBlank() -> "Usando tu clave"
+                                s.tmdbEffectiveKey.isNotBlank() -> "Incluida en Arca"
+                                else -> "Falta: necesaria para bajar carátulas y nombres"
+                            },
                         )
                         SettingsRow("Idioma de los datos", subtitle = com.themralex.arca.ui.components.metaLangName(s.metaLang), onClick = { sheet = SettingsSheet.META_LANG })
                     }

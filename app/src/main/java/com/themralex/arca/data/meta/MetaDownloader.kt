@@ -83,7 +83,7 @@ class MetaDownloader(
     fun dismiss(key: String) = set(key, null)
 
     private fun api(): Tmdb {
-        val k = prefs.settings.value.tmdbKey
+        val k = prefs.settings.value.tmdbEffectiveKey
         if (k.isBlank()) throw TmdbException("Falta la clave de TMDB.")
         return Tmdb(k)
     }

@@ -11,10 +11,12 @@
   <a href="README.en.md"><img src="https://img.shields.io/badge/Language-English-555555?style=flat-square" alt="English" /></a>
 </p>
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Licencia-No_comercial](https://img.shields.io/badge/Licencia-No_comercial-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B-3ddc84.svg)](https://developer.android.com/)
 [![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-4285f4.svg)](https://developer.android.com/compose)
 [![Player](https://img.shields.io/badge/Player-Media3%20ExoPlayer-ff7139.svg)](https://developer.android.com/media/media3)
+
+[![Descargar APK](https://img.shields.io/badge/Descargar_APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/TheMrAleX/Arca/releases/latest)
 
 </div>
 
@@ -122,4 +124,4 @@ Si **Arca** te resulta útil y quieres apoyar su desarrollo, puedes hacerlo medi
 
 ## Licencia
 
-Distribuido bajo una licencia personalizada de uso no comercial ([Custom Non-Commercial License)](LICENSE).
+Distribuido bajo una licencia personalizada de uso no comercial ([Custom Non-Commercial License](LICENSE)).

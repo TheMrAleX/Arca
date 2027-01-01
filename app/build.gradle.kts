@@ -12,10 +12,18 @@ plugins {
 val keystoreProps = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
 
-// Clave de TMDB opcional en local.properties (tmdb.key=...), que no se sube a ningún sitio.
-// Si no está, se pega en la app: Ajustes → Metadatos de internet.
-val tmdbKey = rootProject.file("local.properties").takeIf { it.exists() }
-    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("tmdb.key") } ?: ""
+// Clave de TMDB incluida (opcional): variable de entorno TMDB_KEY (CI) o tmdb.key en
+// local.properties. Va enmascarada para que no salga en claro en el APK. Es un estorbo, no
+// un secreto: quien descompile la app puede recuperarla.
+val tmdbKey = providers.environmentVariable("TMDB_KEY").orNull?.takeIf { it.isNotBlank() }
+    ?: rootProject.file("local.properties").takeIf { it.exists() }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("tmdb.key") }
+    ?: ""
+// La misma máscara que en BuiltInKey.kt.
+val tmdbMask = java.security.MessageDigest.getInstance("SHA-256").digest("arca:tmdb".toByteArray())
+val tmdbPacked = tmdbKey.trim().toByteArray()
+    .mapIndexed { i, b -> (b.toInt() xor tmdbMask[i % tmdbMask.size].toInt()).toByte() }
+    .joinToString(",", "new byte[]{", "}")
 
 // Equivalente a `flutter build apk --split-per-abi`: ./gradlew assembleRelease -PsplitPerAbi
 val splitPerAbi = providers.gradleProperty("splitPerAbi").isPresent
@@ -38,7 +46,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
-        buildConfigField("String", "TMDB_KEY", "\"$tmdbKey\"")
+        buildConfigField("byte[]", "TMDB_KEY", tmdbPacked)
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }
 

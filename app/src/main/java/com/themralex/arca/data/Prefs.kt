@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.themralex.arca.data.meta.BuiltInKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +61,9 @@ data class Settings(
     val metaLang: String? = null,
     val loaded: Boolean = false,
 ) {
+    /** La que se usa al pedir datos: la tuya si la pusiste; si no, la incluida. No mostrarla. */
+    val tmdbEffectiveKey: String get() = tmdbKey.ifBlank { BuiltInKey.value }
+
     val spoiler: SpoilerRules get() = SpoilerRules(spoilerFree, spoilerShows)
 
     /**
@@ -139,7 +143,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
             subtitleSize = p[K.subtitleSize]?.let { runCatching { SubtitleSize.valueOf(it) }.getOrNull() } ?: SubtitleSize.M,
             skipSeconds = p[K.skipSeconds] ?: 10,
             profileId = p[K.profileId] ?: 0,
-            tmdbKey = p[K.tmdbKey]?.takeIf { it.isNotBlank() } ?: com.themralex.arca.BuildConfig.TMDB_KEY,
+            tmdbKey = p[K.tmdbKey].orEmpty(),
             metaLang = p[K.metaLang]?.takeIf { it.isNotBlank() },
             loaded = true,
         )
@@ -205,7 +209,7 @@ class Prefs(private val context: Context, scope: CoroutineScope) {
         p[K.languages] = c.languages.joinToString(",")
         p[K.subtitleSize] = c.subtitleSize
         p[K.skipSeconds] = c.skipSeconds
-        if (c.tmdbKey.isNotBlank()) p[K.tmdbKey] = c.tmdbKey
+        if (c.tmdbKey.isNotBlank() && c.tmdbKey != BuiltInKey.value) p[K.tmdbKey] = c.tmdbKey
         if (c.metaLang != null) p[K.metaLang] = c.metaLang
     }
 

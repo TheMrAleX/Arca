@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.themralex.arca.data.AbsoluteMode
+import com.themralex.arca.data.meta.BuiltInKey
 import com.themralex.arca.data.meta.AbsolutePrompt
 import coil3.compose.AsyncImage
 import com.themralex.arca.data.db.MetaEntity
@@ -97,7 +98,7 @@ fun rememberMetaFlow(key: String, title: String, download: (lang: String, tmdbId
         if (pref != null && !force) then(pref) else { afterLang = then; askLang = true }
     }
     fun go(force: Boolean = false, query: String? = null, id: Long? = null) {
-        if (settings.tmdbKey.isBlank()) { askKey = true; return }
+        if (settings.tmdbEffectiveKey.isBlank()) { askKey = true; return }
         withLang(force) { lang -> lastLang = lang; download(lang, id, query) }
     }
 
@@ -152,7 +153,7 @@ fun rememberMetaFlow(key: String, title: String, download: (lang: String, tmdbId
         progress = progress,
         start = { go() },
         chooseLanguage = { go(force = true) },
-        searchManually = { if (settings.tmdbKey.isBlank()) askKey = true else manual = true },
+        searchManually = { if (settings.tmdbEffectiveKey.isBlank()) askKey = true else manual = true },
         dismiss = { c.meta.dismiss(key) },
     )
 }
@@ -471,7 +472,7 @@ fun TmdbKeySheet(current: String, onDismiss: () -> Unit, onSave: (String) -> Uni
         SheetContent("Clave de TMDB") {
             Text(
                 "TMDB aporta la ficha y las imágenes; cuando su orden de episodios no encaja, Arca puede combinar otras guías públicas. " +
-                    "TMDB es gratis, pero pide una clave personal: " +
+                    (if (BuiltInKey.value.isNotBlank()) "Arca ya trae una clave; si prefieres usar la tuya, " else "TMDB es gratis, pero pide una clave personal: ") +
                     "crea una cuenta, ve a Ajustes → API y pega aquí la «Clave de la API» o el «Token de acceso de lectura».",
                 style = label(12.5f, 500).copy(lineHeight = 18.sp), color = AppTheme.colors.textMuted,
             )
@@ -479,7 +480,8 @@ fun TmdbKeySheet(current: String, onDismiss: () -> Unit, onSave: (String) -> Uni
             AppTextField(key, { key = it.trim() }, Modifier.fillMaxWidth(), placeholder = "Pega aquí la clave", mono = true)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryPill("Guardar y seguir", { onSave(key) }, Modifier.weight(1f), height = 48.dp, enabled = key.length >= 20)
+                // Vaciar el campo quita tu clave y vuelve a la incluida.
+                PrimaryPill("Guardar y seguir", { onSave(key) }, Modifier.weight(1f), height = 48.dp, enabled = key.length >= 20 || (key.isEmpty() && current.isNotEmpty()))
                 GlassPill("Abrir TMDB", {
                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.themoviedb.org/settings/api"))) }
                 }, height = 48.dp, fontSize = 13f)

@@ -40,6 +40,8 @@ jobs:
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=arca\nkeyPassword=%s\n' \
             "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
       - name: Probar y compilar
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
         run: |
           ./gradlew testDebugUnitTest assembleRelease -PsplitPerAbi \
             -PversionName="${GITHUB_REF_NAME#v}" -PupdateRepo="$GITHUB_REPOSITORY"
