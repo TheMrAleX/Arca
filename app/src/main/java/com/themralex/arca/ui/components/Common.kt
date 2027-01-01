@@ -47,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -329,14 +331,17 @@ fun CountBadge(n: Int, modifier: Modifier = Modifier, color: Color = AppTheme.co
     }
 }
 
-/** Grupo de ajustes: tarjeta con filas separadas por una línea al 6 %. */
+/**
+ * Grupo de ajustes: tarjeta con filas separadas por una línea al 6 %. Con [glass], para pantallas con
+ * luz ambiental: el color se trasluce y el borde brilla arriba, que es de donde viene la luz.
+ */
 @Composable
-fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Column(
-        modifier.fillMaxWidth().clip(shape).background(AppTheme.colors.surface).border(1.dp, AppTheme.colors.border, shape),
-        content = content,
-    )
+fun SettingsGroup(modifier: Modifier = Modifier, glass: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(if (glass) 18.dp else 14.dp)
+    val fill = if (glass) Color.White.copy(alpha = 0.055f) else AppTheme.colors.surface
+    val edge = if (glass) Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f)))
+    else SolidColor(AppTheme.colors.border)
+    Column(modifier.fillMaxWidth().clip(shape).background(fill).border(1.dp, edge, shape), content = content)
 }
 
 @Composable
@@ -352,17 +357,22 @@ fun SettingsRow(
     titleColor: Color = AppTheme.colors.textPrimary,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    iconTint: Color? = null,
 ) {
     val c = AppTheme.colors
+    val tiled = icon != null && iconTint != null
     Column(modifier.fillMaxWidth()) {
         if (divider) Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = if (tiled) 12.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (tiled) 14.dp else 12.dp),
         ) {
-            if (icon != null) Icon(icon, null, tint = c.textSecondary, modifier = Modifier.size(19.dp))
+            if (icon != null) {
+                if (iconTint != null) IconTile(icon, iconTint)
+                else Icon(icon, null, tint = c.textSecondary, modifier = Modifier.size(19.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(title, style = label(13.5f, 600), color = titleColor)
                 if (subtitle != null) Text(subtitle, style = label(11.5f, 500), color = c.textFaint, modifier = Modifier.padding(top = 2.dp))
@@ -377,6 +387,19 @@ fun SettingsRow(
             if (trailing != null) trailing()
             else if (chevron && onClick != null) Icon(AppIcons.ChevronRight, null, tint = c.textDisabled, modifier = Modifier.size(15.dp))
         }
+    }
+}
+
+/** Icono sobre una ficha de color: lo que permite encontrar un apartado sin leer. */
+@Composable
+fun IconTile(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 38.dp) {
+    Box(
+        modifier.size(size).clip(RoundedCornerShape(size * 0.3f))
+            // Brillo arriba: la misma luz de la pantalla cayendo sobre la ficha.
+            .background(Brush.verticalGradient(listOf(lerp(tint, Color.White, 0.16f), tint))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(size * 0.54f))
     }
 }
 
